@@ -1,0 +1,10 @@
+# Old WordPress addresses forwarded to the new pages (Netlify reads this file)
+/sample-page-2/                                  /testimonials/            301
+/sample-page-2                                   /testimonials/            301
+# PDFs linked from the old site
+/wp-content/uploads/sites/3/:year/:month/:file   /files/:file              301
+/wp-content/uploads/:year/:month/:file           /files/:file              301
+# Old WordPress system addresses
+/wp-admin/*                                      /                         301
+/wp-login.php                                    /                         301
+/feed/*                                          /                         301

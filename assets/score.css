@@ -1,0 +1,62 @@
+/* Score calculators: questions on the left, live result on the right */
+.oss{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;align-items:start}
+.grp+.grp{margin-top:28px}
+.grp h2{font-size:22px;margin:0 0 6px}
+.gnote{margin:0 0 12px;color:var(--mute);font-size:14px}
+.items{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.item{background:var(--card);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 18px;align-items:center;box-shadow:0 1px 2px rgb(19 35 58/.05)}
+.item .q{display:flex;gap:12px;align-items:baseline}
+.num{flex:none;min-width:28px;height:28px;padding:0 6px;border-radius:99px;display:grid;place-items:center;background:var(--soft);font-weight:700;font-size:13px;color:var(--claret)}
+.item .q b{font-weight:600}
+.item .q small{display:block;color:var(--mute);font-size:13px}
+.seg{display:flex;gap:6px}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;inset:0;margin:0}
+.seg span{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:700;font-size:17px;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.seg input:checked+span{background:var(--claret);border-color:var(--claret);color:var(--card)}
+.seg input:focus-visible+span{outline:2px solid var(--steel);outline-offset:2px}
+.seg label:hover span{border-color:var(--claret)}
+.item.vas{grid-template-columns:minmax(0,1fr) minmax(0,300px)}
+.vasin{display:grid;grid-template-columns:minmax(0,1fr) 76px;gap:12px;align-items:center}
+.vasin input[type=range]{width:100%;accent-color:var(--claret);min-height:44px}
+.vasin input[type=number]{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0 10px;background:var(--bg);color:var(--ink);text-align:right}
+.scale{font-size:13px;color:var(--mute);margin:0 0 10px}
+.result{position:sticky;top:88px;background:#102b4c;color:#fff;border-radius:18px;padding:22px}
+.result .lbl{font-size:14px;color:#9fcbf0;margin:0 0 4px}
+.total{font:700 clamp(56px,7vw,76px)/1 Figtree,system-ui,sans-serif;letter-spacing:-.04em}
+.total small{font-size:22px;color:#9fcbf0;font-weight:600;letter-spacing:0}
+.bar2{height:8px;border-radius:99px;background:rgb(255 255 255/.15);margin:16px 0 8px;overflow:hidden}
+.bar2 i{display:block;height:100%;width:0;background:#8cc4f2;transition:width .3s}
+.count{font-size:14px;color:#c9d8e8;margin:0 0 12px}
+.extra{list-style:none;margin:0 0 14px;padding:0;font-size:14px}
+.extra li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid rgb(255 255 255/.12)}
+.extra span{color:#c9d8e8}
+.result .row{display:flex;gap:8px;flex-wrap:wrap}
+.result select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:0;padding:0 10px;width:100%;margin-bottom:12px}
+.result button{font:600 15px Figtree,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgb(255 255 255/.35);background:transparent;color:#fff;cursor:pointer}
+.result button.primary{background:#fff;color:#102b4c;border-color:#fff}
+.result button:disabled{opacity:.45;cursor:not-allowed}
+.status{min-height:20px;font-size:13px;color:#c9d8e8;margin:10px 0 0}
+.howto{font-size:14px;color:var(--mute);margin-top:22px}
+.mini{display:none}
+@media(max-width:900px){.oss{grid-template-columns:minmax(0,1fr)}.result{position:static}
+ .mini{display:flex;position:sticky;bottom:10px;z-index:5;margin-top:14px;align-items:center;justify-content:space-between;gap:12px;background:#102b4c;color:#fff;border-radius:999px;padding:10px 12px 10px 20px;box-shadow:0 10px 30px rgb(19 35 58/.3)}
+ .mini b{font-size:22px}.mini span{font-size:13px;color:#c9d8e8}
+ .mini a{color:#102b4c;background:#fff;border-radius:999px;padding:8px 14px;font-weight:600;text-decoration:none;font-size:14px}}
+@media(max-width:640px){.item,.item.vas{grid-template-columns:minmax(0,1fr)}.seg span{width:calc((100vw - 110px)/5);max-width:52px}}
+/* answer buttons that carry the form's own wording */
+.grp.cont{margin-top:18px}
+.gintro{margin:0 0 10px;font-size:15px}
+.item.lab{grid-template-columns:minmax(0,1fr)}
+.item.lab .seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.item.lab .seg span{width:auto;height:auto;min-height:56px;padding:6px 4px;align-content:center;gap:2px;text-align:center;line-height:1.1}
+.item.lab .seg em{display:block;font-style:normal;font-weight:500;font-size:11px;letter-spacing:.01em;opacity:.8}
+.item.lab .seg input:checked+span em{opacity:1}
+.copyline{font-size:13px;color:var(--mute);margin-top:10px}
+@media(max-width:640px){.item.lab .seg span{width:auto;max-width:none}.item.lab .seg em{font-size:10px}}
+/* WOSI: full question above, slider with its two end labels */
+.item.vas.ends{grid-template-columns:minmax(0,1fr)}
+.item.vas.ends .vasin{grid-template-columns:minmax(0,1fr) 76px}
+.track{min-width:0}
+.anch{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--mute);margin-top:-4px}
+.anch span:last-child{text-align:right}

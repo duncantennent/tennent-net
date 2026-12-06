@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rotator Cuff Tear</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical, calm, quick to use between patients.
+   IDEA: a pre-printed clinic proforma; sections unfold only when a tear is ticked.
+   PICTURE: the working form itself, top of the page.
+   COLOUR and TYPE: white, ink, one surgical-blue accent; Geist.
+   LAYOUT: one column of tendon rows, generated note below with Copy. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111418);--ink:light-dark(#121519,#e8eaed);--mute:light-dark(#5d6570,#9aa3ad);--line:light-dark(#dfe2e6,#2a3038);--soft:light-dark(#f3f5f7,#1a1f25);--acc:light-dark(#0a5fb4,#5aa9f0);--accInk:light-dark(#ffffff,#0b1622);--yes:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:clamp(20px,4vw,44px) max(5vw,16px) 48px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.05;font-weight:600;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 22px;font-size:15px}
+.row{border-top:1px solid var(--line);padding:14px 0}
+.row:last-of-type{border-bottom:1px solid var(--line)}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.name{font-weight:600;font-size:17px}
+.name small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--soft)}
+.seg button{appearance:none;border:0;background:transparent;color:var(--ink);font:500 15px/1 inherit;font-family:inherit;min-width:52px;min-height:44px;padding:0 14px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--accInk)}
+.seg.torn button[aria-pressed=true][data-v=yes]{background:var(--yes);color:var(--accInk)}
+.seg button:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.detail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px;margin-top:14px;padding:14px;background:var(--soft);border-radius:12px}
+.detail[hidden]{display:none}
+.field label{display:block;font-size:13px;color:var(--mute);margin-bottom:6px}
+.field .seg{background:var(--bg);flex-wrap:wrap}
+.field .seg button{min-width:44px;padding:0 10px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 10px}
+.btn{appearance:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 15px/1 inherit;font-family:inherit;min-height:44px;padding:0 18px;border-radius:10px;cursor:pointer}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+h2{font-size:17px;font-weight:600;margin:26px 0 8px}
+pre{margin:0;white-space:pre-wrap;font:15px/1.55 Geist,system-ui,sans-serif;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.status{color:var(--mute);font-size:14px;min-height:20px}
+.rohi .sub#sumRc{color:var(--ink);font-size:17px}
+.rohi{margin-top:48px;padding-top:32px;border-top:2px solid var(--ink)}
+.pts{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap;color:var(--acc);font-size:15px;min-width:64px;text-align:right}
+.ctl{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-left:auto}
+.derived{font-size:15px;color:var(--mute)}
+.derived b{color:var(--ink);font-weight:500}
+.total{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-top:18px;padding:16px;background:var(--soft);border-radius:12px}
+.total span:first-child{font-weight:600;font-size:17px}
+.total strong{font-size:clamp(32px,6vw,44px);line-height:1;font-variant-numeric:tabular-nums;color:var(--acc)}
+.bandtxt{font-size:17px;font-weight:500}
+.warn{color:var(--yes);font-size:14px;margin-top:8px;min-height:0}
+.key{list-style:none;padding:0;margin:14px 0 0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.key li{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;font-size:15px}
+.key li+li{border-top:1px solid var(--line)}
+.key li{border-left:6px solid var(--k);display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr));font-variant-numeric:tabular-nums}
+.key li>span:not(:first-child){text-align:right}
+.key li.kh{--k:transparent;font-size:13px;color:var(--mute);padding-block:8px}
+.panel{margin-top:14px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.panel .total{margin:0;border-radius:0}
+.calc{padding:12px 16px;font-size:15px;line-height:1.6;font-variant-numeric:tabular-nums}
+.calc div{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.calc div+div{border-top:1px dashed var(--line)}
+.calc b{font-weight:600}
+.c-g{--k:light-dark(#1e8e3e,#5bd17e)}.c-a{--k:light-dark(#e69500,#ffc04d)}.c-p{--k:light-dark(#d6337a,#ff7eb6)}.c-r{--k:light-dark(#c62828,#ff6b6b)}
+.key li.on{background:var(--k);color:light-dark(#fff,#111418);font-weight:600}
+.total[class*=c-]{background:var(--k);color:light-dark(#fff,#111418)}
+.total[class*=c-] strong{color:inherit}
+.key li.c-a.on,.total.c-a{color:#1a1300}
+@media(max-width:600px){.detail{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.detail{animation:in .18s ease-out}@keyframes in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Rotator Cuff Tear Analysis Tool</h1>
+  <p class="sub">Each tendon starts as not torn. Mark Yes to record AP width, retraction and Goutallier grade.</p>
+  <div id="rows"></div>
+  <div class="actions">
+    <button class="btn primary" id="copy" type="button">Copy note</button>
+    <button class="btn" id="reset" type="button">Reset</button>
+  </div>
+  <div class="status" id="status" role="status"></div>
+  <h2>Note text</h2>
+  <pre id="out"></pre>
+
+  <section class="rohi">
+    <h1>Rotator Cuff Healing Index (RoHi) Calculator with smoking adjustment</h1>
+    <p class="sub">Supraspinatus retraction, AP tear size and infraspinatus fatty infiltration come from the tear table above.</p>
+    <div id="rohiRows"></div>
+    <div class="panel" id="rohiBox"><div class="total"><span>RoHi score</span><strong id="total">0</strong><span id="band" class="bandtxt"></span></div><div class="calc" id="calc"></div></div>
+    <div class="panel" id="adjBox"><div class="total"><span>Smoking adjusted RoHi score</span><strong id="adjPct"></strong><span id="adj" class="bandtxt"></span></div><div class="calc" id="adjCalc"></div></div>
+    <div id="warn" class="warn"></div>
+    <ul class="key" id="key"></ul>
+    <div class="actions">
+      <button class="btn primary" id="copy2" type="button">Copy RoHi note</button>
+      <button class="btn" id="reset2" type="button">Reset</button>
+    </div>
+    <div class="status" id="status2" role="status"></div>
+    <h2>RoHi note text</h2>
+    <pre id="out2"></pre>
+  </section>
+
+  <section class="rohi" id="summary">
+    <h1>Summary</h1>
+    <p class="sub" id="sumRc"></p>
+    <div class="panel"><div class="total" id="sumRohi"><span>RoHi score</span><strong id="sumTot"></strong><span class="bandtxt" id="sumBand"></span></div></div>
+    <div class="panel"><div class="total" id="sumAdj"><span>Smoking adjusted RoHi score</span><strong id="sumAdjPct"></strong><span class="bandtxt" id="sumAdjTxt"></span></div></div>
+    <div class="actions"><button class="btn primary" id="copy3" type="button">Copy summary</button></div>
+    <div class="status" id="status3" role="status"></div>
+    <pre id="out3"></pre>
+  </section>
+</main>
+<script>
+{
+const T=[
+  {id:'ssp',name:'Supraspinatus',graded:true},
+  {id:'isp',name:'Infraspinatus',graded:true},
+  {id:'ssc',name:'Subscapularis',graded:true},
+  {id:'tm',name:'Teres minor',graded:true},
+  {id:'bic',name:'Biceps',graded:false}
+];
+const F=[
+  {k:'ap',label:'AP width (cm)',opts:['1','2','3']},
+  {k:'patte',label:'Retraction (cm)',opts:[{v:'lt1',t:'&lt;1'},{v:'1-2',t:'1–2'},{v:'2-3',t:'2–3'},{v:'gt3',t:'&gt;3'}]},
+  {k:'gout',label:'Goutallier grade',opts:['0','1','2','3','4']}
+];
+const RT={lt1:'<1 cm','1-2':'1–2 cm','2-3':'2–3 cm',gt3:'>3 cm'},RP={lt1:0,'1-2':1,'2-3':2,gt3:4};
+const always=(t,k)=>t==='isp'&&k==='gout';
+const blank=()=>Object.fromEntries(T.map(t=>[t.id,{torn:false,ap:null,patte:null,gout:t.id==='isp'?'0':null}]));
+let S=blank();
+const rows=document.getElementById('rows'),out=document.getElementById('out'),status=document.getElementById('status');
+
+const seg=(attrs,opts,cur,cls='')=>`<div class="seg ${cls}" role="group" ${attrs}>${opts.map(o=>`<button type="button" data-v="${o.v}" aria-pressed="${o.v===cur}">${o.t}</button>`).join('')}</div>`;
+
+function render(){
+  rows.innerHTML=T.map(t=>{
+    const s=S[t.id];
+    const torn=seg(`data-t="${t.id}" data-k="torn" aria-label="${t.name} torn"`,[{v:'yes',t:'Yes'},{v:'no',t:'No'}],s.torn?'yes':'no','torn');
+    const vis=F.filter(f=>s.torn||always(t.id,f.k));
+    const detail=t.graded&&vis.length?`<div class="detail">${vis.map(f=>`<div class="field"><label>${f.label}</label>${seg(`data-t="${t.id}" data-k="${f.k}" aria-label="${t.name} ${f.label}"`,f.opts.map(o=>typeof o==='string'?{v:o,t:o}:o),s[f.k])}</div>`).join('')}</div>`:'';
+    return `<div class="row"><div class="head"><div class="name">${t.name}<small>Torn</small></div>${torn}</div>${detail}</div>`;
+  }).join('');
+  note();
+}
+
+function note(){
+  const torn=T.filter(t=>S[t.id].torn),intact=T.filter(t=>!S[t.id].torn);
+  const L=['Rotator Cuff Tear'];
+  torn.forEach(t=>{
+    const s=S[t.id];
+    if(!t.graded){L.push(`${t.name}: torn`);return}
+    const bits=[];
+    bits.push(`AP width ${s.ap?s.ap+' cm':'not recorded'}`);
+    bits.push(`retraction ${s.patte?RT[s.patte]:'not recorded'}`);
+    bits.push(`Goutallier grade ${s.gout??'not recorded'}`);
+    L.push(`${t.name}: torn. ${bits.join(', ')}.`);
+  });
+  if(intact.length)L.push(`Not torn: ${intact.map(t=>t.name.toLowerCase()).join(', ')}.`);
+  if(!S.isp.torn)L.push(`Infraspinatus Goutallier grade ${S.isp.gout??'not recorded'}.`);
+  out.textContent=L.join('\n');
+  rohi();
+}
+
+/* RoHi score */
+const R0=()=>({smoke:'no',age:null,work:'med',bmd:'ge'});
+const adjRate=h=>Math.max(0,Math.round(100-(100-h)*1.5));
+let R=R0();
+const rohiRows=document.getElementById('rohiRows'),out2=document.getElementById('out2'),status2=document.getElementById('status2');
+const KEY=[{lo:0,hi:4,txt:'0–4 points',h:94,rate:'94% healing rate',c:'g'},{lo:5,hi:6,txt:'5–6 points',h:68,rate:'68% healing rate',c:'a'},{lo:7,hi:9,txt:'7–9 points',h:38,rate:'38% healing rate',c:'p'},{lo:10,hi:99,txt:'10–15 points',h:14,rate:'14% healing rate',c:'r'}];
+const IN=[
+  {k:'smoke',name:'Smoker',np:1,opts:[{v:'yes',t:'Yes',p:0},{v:'no',t:'No',p:0}]},
+  {k:'age',name:'Age',opts:[{v:'lt70',t:'Under 70',p:0},{v:'ge70',t:'70 and above',p:2}]},
+  {k:'work',name:'Work activity',opts:[{v:'low',t:'Low',p:0},{v:'med',t:'Medium',p:0},{v:'high',t:'High',p:2}]},
+  {k:'bmd',name:'Bone mineral density (T-score)',opts:[{v:'ge',t:'≥ −2.5',p:0},{v:'lt',t:'< −2.5',p:2}]}
+];
+function derived(){
+  const ss=S.ssp,is=S.isp,D=[];
+  let v,p;
+  if(!ss.torn){v='Supraspinatus not torn';p=0}else if(ss.patte==null){v='Retraction not recorded';p=null}else{v=RT[ss.patte];p=RP[ss.patte]}
+  D.push({name:'Supraspinatus retraction',v,p});
+  if(!ss.torn){v='Supraspinatus not torn';p=0}else if(ss.ap==null){v='AP width not recorded';p=null}else{v=ss.ap+' cm';p=ss.ap==='1'?0:2}
+  D.push({name:'AP tear size',v,p});
+  if(is.gout==null){v='Goutallier grade not recorded';p=null}else{v='Goutallier grade '+is.gout;p=+is.gout>=3?3:0}
+  D.push({name:'Infraspinatus fatty infiltration',v,p});
+  return D;
+}
+const ptxt=p=>p==null?'—':p+(p===1?' point':' points');
+function rohi(){
+  const D=derived();
+  const rowsIn=IN.map(r=>({r,sel:r.opts.find(o=>o.v===R[r.k])}));
+  const order=[...rowsIn,...D.map(d=>({d}))];
+  rohiRows.innerHTML=order.map(x=>{
+    if(x.d)return `<div class="row"><div class="head"><div class="name">${x.d.name}<small>From the tear table</small></div><div class="ctl"><span class="derived"><b>${x.d.v.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</b></span><span class="pts">${ptxt(x.d.p)}</span></div></div></div>`;
+    const {r,sel}=x;
+    return `<div class="row"><div class="head"><div class="name">${r.name}</div><div class="ctl">${seg(`data-r="${r.k}" aria-label="${r.name}"`,r.opts,R[r.k])}<span class="pts">${r.np?'':ptxt(sel?sel.p:null)}</span></div></div></div>`;
+  }).join('');
+  const parts=[...rowsIn.map(x=>x.sel?x.sel.p:null),...D.map(d=>d.p)];
+  const missing=[...rowsIn.filter(x=>!x.sel).map(x=>x.r.name),...D.filter(d=>d.p==null).map(d=>d.name)];
+  const tot=parts.reduce((a,b)=>a+(b||0),0);
+  document.getElementById('total').textContent=tot;
+  const band=missing.length?null:KEY.find(k=>tot>=k.lo&&tot<=k.hi);
+  document.getElementById('band').textContent=band?band.rate:'';
+  const tb=document.querySelector('#rohiBox .total');tb.className='total'+(band?' c-'+band.c:'');
+  document.getElementById('warn').textContent=missing.length?'Incomplete: '+missing.join(', ').toLowerCase()+'.':'';
+  const sm=R.smoke==='yes';
+  const ab=document.querySelector('#adjBox .total');ab.className='total'+(band?' c-'+band.c:'');
+  const SH={age:'Age',work:'Work activity',bmd:'Bone density','Supraspinatus retraction':'Retraction','AP tear size':'AP tear size','Infraspinatus fatty infiltration':'Fatty infiltration'};
+  const terms=[...rowsIn.filter(x=>!x.r.np).map(x=>[SH[x.r.k],x.sel?x.sel.p:null]),...D.map(d=>[SH[d.name],d.p])];
+  const C=[];
+  C.push(['Sum of points',terms.map(t=>`${t[0]} ${t[1]??'?'}`).join(' + ')+` = ${tot}`]);
+  if(band){C.push([`${tot} points (${band.lo}–${Math.min(band.hi,15)} band)`,`${band.h}% healing rate`]);C.push(['Failure rate',`100% − ${band.h}% = ${100-band.h}%`])}
+  const calcLines=C;
+  document.getElementById('calc').innerHTML=C.map(c=>`<div><span>${c[0]}</span><b>${c[1]}</b></div>`).join('');
+  let A=[],adjTxt;
+  if(!band){adjTxt='Incomplete';document.getElementById('adjPct').textContent=''}
+  else if(!sm){adjTxt='Non-smoker: no adjustment';A.push(['Healing rate',`${band.h}% (unchanged)`]);document.getElementById('adjPct').textContent=band.h+'%'}
+  else{
+    const f=100-band.h,raw=Math.round(f*1.5*10)/10,fa=Math.min(100,raw),h=adjRate(band.h);
+    A.push(['Smoker: failure rate × 1.5',`${f}% × 1.5 = ${raw}%${raw>100?' (capped at 100%)':''}`]);
+    A.push(['Adjusted healing rate',`100% − ${Math.round(fa)}% = ${h}%`]);
+    adjTxt=`${h}% healing rate`;document.getElementById('adjPct').textContent=h+'%';
+  }
+  document.getElementById('adj').textContent=band&&sm?'healing rate':adjTxt;
+  document.getElementById('adjCalc').innerHTML=A.map(c=>`<div><span>${c[0]}</span><b>${c[1]}</b></div>`).join('');
+  document.getElementById('key').innerHTML=`<li class="kh"><span>RoHi score</span><span>Healing rate</span>${sm?'<span>Smoker</span>':''}</li>`+KEY.map(k=>`<li class="c-${k.c}${band===k?' on':''}"><span>${k.txt}</span><span>${k.h}%</span>${sm?`<span>${adjRate(k.h)}%</span>`:''}</li>`).join('');
+  /* summary */
+  const pos=[];
+  T.forEach(t=>{const x=S[t.id];
+    if(x.torn){const b=[];if(t.graded){if(x.ap)b.push(`AP width ${x.ap} cm`);if(x.patte)b.push(`retraction ${RT[x.patte]}`);if(x.gout)b.push(`Goutallier grade ${x.gout}`)}
+      pos.push(`${t.name} torn${b.length?' ('+b.join(', ')+')':''}`)}
+    else if(always(t.id,'gout')&&x.gout&&x.gout!=='0')pos.push(`${t.name} Goutallier grade ${x.gout}`);
+  });
+  const rc=pos.length?`Rotator Cuff: ${pos.join('; ')}. Otherwise intact.`:'Rotator Cuff: intact.';
+  document.getElementById('sumRc').textContent=rc;
+  document.getElementById('sumRohi').className='total'+(band?' c-'+band.c:'');
+  document.getElementById('sumAdj').className='total'+(band?' c-'+band.c:'');
+  document.getElementById('sumTot').textContent=tot;
+  document.getElementById('sumBand').textContent=band?band.rate:'Incomplete';
+  const adjLine=!band?'Incomplete':sm?`${adjRate(band.h)}% healing rate`:`Non-smoker, no adjustment (${band.h}% healing rate)`;
+  document.getElementById('sumAdjPct').textContent=band?(sm?adjRate(band.h):band.h)+'%':'';
+  document.getElementById('sumAdjTxt').textContent=band?(sm?'healing rate':'Non-smoker, no adjustment'):'Incomplete';
+  document.getElementById('out3').textContent=[rc,`RoHi score: ${tot}${band?' – '+band.rate:' (incomplete)'}`,`Smoking adjusted RoHi score: ${adjLine}`].join('\n');
+  const L=['RoHi Score'];
+  order.forEach(x=>{
+    if(x.d)L.push(`${x.d.name}: ${x.d.v} (${ptxt(x.d.p)})`);
+    else L.push(`${x.r.name}: ${x.sel?x.sel.t:'not recorded'}${x.r.np?'':' ('+ptxt(x.sel?x.sel.p:null)+')'}`);
+  });
+  L.push(`RoHi score: ${tot}${band?' – '+band.rate:' (incomplete)'}`);
+  calcLines.forEach(c=>L.push(`  ${c[0]}: ${c[1]}`));
+  L.push(`Smoking adjusted RoHi score: ${adjTxt}`);
+  A.forEach(c=>L.push(`  ${c[0]}: ${c[1]}`));
+  out2.textContent=L.join('\n');
+}
+rohiRows.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-v]');if(!b)return;
+  const k=b.parentElement.dataset.r,v=b.dataset.v;
+  R[k]=R[k]===v?null:v;rohi();
+  const again=rohiRows.querySelector(`[data-r="${k}"] button[data-v="${v}"]`);if(again)again.focus();
+});
+document.getElementById('reset2').addEventListener('click',()=>{R=R0();rohi();status2.textContent='RoHi answers cleared.'});
+document.getElementById('copy3').addEventListener('click',async()=>{
+  const o=document.getElementById('out3'),st=document.getElementById('status3');
+  try{await navigator.clipboard.writeText(o.textContent);st.textContent='Summary copied.'}
+  catch(err){const r=document.createRange();r.selectNodeContents(o);const s=getSelection();s.removeAllRanges();s.addRange(r);st.textContent='Copy was blocked here. The summary is selected, so copy it by hand.'}
+});
+document.getElementById('copy2').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(out2.textContent);status2.textContent='RoHi note copied.'}
+  catch(err){const r=document.createRange();r.selectNodeContents(out2);const s=getSelection();s.removeAllRanges();s.addRange(r);status2.textContent='Copy was blocked here. The note is selected, so copy it by hand.'}
+});
+
+rows.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-v]');if(!b)return;
+  const g=b.parentElement,t=g.dataset.t,k=g.dataset.k,v=b.dataset.v;
+  if(k==='torn'){
+    S[t].torn=v==='yes';
+    if(!S[t].torn){S[t].ap=S[t].patte=null;if(!always(t,'gout'))S[t].gout=null}
+  }else{
+    S[t][k]=S[t][k]===v?null:v;
+  }
+  render();
+  const again=rows.querySelector(`[data-t="${t}"][data-k="${k}"] button[data-v="${v}"]`);
+  if(again)again.focus();
+});
+
+document.getElementById('reset').addEventListener('click',()=>{S=blank();render();status.textContent='Reset to all tendons not torn.'});
+document.getElementById('copy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(out.textContent);status.textContent='Note copied.'}
+  catch(err){
+    const r=document.createRange();r.selectNodeContents(out);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);
+    status.textContent='Copy was blocked here. The note is selected, so copy it by hand.';
+  }
+});
+
+render();
+}
+</script>
+</body>
+</html>

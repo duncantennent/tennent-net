@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oxford Shoulder Score · Duncan Tennent</title>
+<meta name="description" content="Oxford Shoulder Score calculator: Enter the 12 item scores from a completed questionnaire and get the total out of 48, ready to copy into notes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/score.css">
+</head>
+<body>
+<header id="top">
+ <div class="wrap bar">
+  <a class="brand" href="../index.html">Duncan Tennent<small>Shoulder &amp; Elbow Surgeon</small></a>
+  <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mainnav">Menu</button>
+  <nav id="mainnav" aria-label="Main"><ul><li><a href="../index.html">Home</a></li><li><details><summary>About me</summary><ul><li><a href="../about-us/index.html">About me</a></li><li><a href="../testimonials/index.html">Testimonials</a></li></ul></details></li><li><a href="../publications/index.html">Publications</a></li><li><a href="../surgeon/index.html">Surgeon</a></li><li><a href="../educator/index.html">Educator</a></li><li><a href="../innovator/index.html">Innovator</a></li><li><a href="../contact/index.html">Contact</a></li><li><a href="../medicolegal/index.html">Medicolegal</a></li><li><details><summary>Conditions</summary><ul><li><a href="../conditions/index.html">All conditions</a></li><li><a href="../ac-joint-arthritis/index.html">AC joint arthritis</a></li><li><a href="../ac-joint-dislocation/index.html">AC joint dislocation</a></li><li><a href="../biceps-tendinitis/index.html">Biceps tendinitis</a></li><li><a href="../frozen-shoulder-adhesive-capsulitis/index.html">Frozen shoulder</a></li><li><a href="../shoulder-arthritis-total-shoulder-replacement/index.html">Shoulder arthritis</a></li><li><a href="../cuff-tear-arthropathy-reverse-shoulder-replacement/index.html">Cuff tear arthropathy</a></li><li><a href="../calcific-tendinitis/index.html">Calcific tendinitis</a></li><li><a href="../clavicle-collar-bone-fracture/index.html">Clavicle fracture</a></li><li><a href="../lower-trapezius-tendon-transfer/index.html">Lower trapezius tendon transfer</a></li><li><a href="../posterior-labral-tear/index.html">Posterior labral tear</a></li><li><a href="../rotator-cuff-tear-repair/index.html">Rotator cuff tear / repair</a></li><li><a href="../superior-capsule-reconstruction/index.html">Superior capsule reconstruction</a></li><li><a href="../shoulder-stabilisation-anterior/index.html">Shoulder stabilisation (anterior)</a></li><li><a href="../shoulder-stabilisation-latarjet-procedure/index.html">Shoulder stabilisation using bone graft</a></li><li><a href="../subacromial-pain-syndrome/index.html">Subacromial pain syndrome</a></li><li><a href="../tennis-elbow/index.html">Tennis elbow</a></li></ul></details></li><li><a href="../tools/index.html" aria-current="page">Tools</a></li><li><a href="../links/index.html">Links</a></li></ul></nav>
+ </div>
+</header>
+<section class="phead"><div class="wrap"><p class="kick">Tools</p><h1>Oxford Shoulder Score</h1><p class="lede">Enter the score for each of the 12 questions from a completed questionnaire to get the total out of 48. Higher scores mean less pain and better function.</p></div></section>
+<main class="band"><div class="wrap">
+<div class="oss">
+ <div>
+  <p class="scale">Score each answer as on the form: left-hand column 4, right-hand column 0.</p>
+  <div id="items"></div>
+  <div class="mini" aria-hidden="true"><div><b id="miniTotal">–</b> <span id="miniCount"></span></div><a href="#result">Result</a></div>
+  <p class="howto">Uses the 2009 scoring: each question scores from 4 (no symptoms or difficulty) to 0 (worst), giving a total from 0 to 48. The questionnaire is licensed by Oxford University Innovation (free for NHS use) and its wording is not reproduced here; the labels only name the topic of each question.</p>
+ </div>
+ <aside class="result" id="result" aria-live="polite">
+  <p class="lbl">Oxford Shoulder Score</p>
+  <div class="total" id="total">–<small> / 48</small></div>
+  <div class="bar2"><i id="fill"></i></div>
+  <p class="count" id="count"></p>
+  <ul class="extra" id="extra"></ul>
+  <select id="side" aria-label="Shoulder or arm"><option value="">Side: not stated</option><option>Right</option><option>Left</option></select>
+  <div class="row"><button class="primary" id="copy" disabled>Copy result</button><button id="reset">Clear</button></div>
+  <p class="status" id="status"></p>
+ </aside>
+</div>
+</div></main>
+
+<footer><div class="wrap"><span>© Duncan Tennent</span><span>Consultant Shoulder &amp; Elbow Surgeon · London</span></div></footer>
+<script>window.SCORE={"name": "Oxford Shoulder Score", "groups": [{"type": "choice", "values": [4, 3, 2, 1, 0], "items": [["Worst pain", "Severity of the worst shoulder pain"], ["Dressing", "Trouble dressing"], ["Car or public transport", "Getting in and out, or using it"], ["Knife and fork", "Using both together"], ["Household shopping", "Doing it alone"], ["Carrying a tray", "With a plate of food, across a room"], ["Hair", "Brushing or combing with the affected arm"], ["Usual pain", "Severity of the usual shoulder pain"], ["Hanging clothes", "In a wardrobe, with the affected arm"], ["Washing and drying", "Under both arms"], ["Pain and work", "Pain interfering with usual work, including housework"], ["Pain at night", "Troubled by pain in bed at night"]]}]};window.SCORE.compute=(gv)=>{const v=gv.flat(),n=v.filter(x=>x!==null).length,s=v.reduce((a,x)=>a+(x||0),0);
+ return {main:n===12?s:null,partial:n?s:null,fill:s/48*100,count:n===12?'All 12 answered':`${n} of 12 answered`,
+ status:n&&n<12?'Running total; complete all 12 for the score.':'',mini:`/ 48 · ${n} of 12`,
+ copy:`${s}/48. Items 1 to 12: ${v.join(', ')}`}};</script>
+<script src="../assets/score.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

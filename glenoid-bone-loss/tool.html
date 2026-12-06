@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glenoid bone loss calculator</title>
+</head>
+<body style="margin:0">
+<!-- Glenoid bone loss calculator -->
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+#gbl{color-scheme:light dark;--bg:light-dark(#ffffff,#111418);--ink:light-dark(#121519,#e8eaed);--mute:light-dark(#5d6570,#9aa3ad);--line:light-dark(#dfe2e6,#2a3038);--soft:light-dark(#f3f5f7,#1a1f25);--acc:light-dark(#0a5fb4,#5aa9f0);--accInk:light-dark(#ffffff,#0b1622);--yes:light-dark(#b3261e,#ff8a80)}
+#gbl,#gbl *{box-sizing:border-box;min-width:0}
+#gbl{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip}
+#gbl .gbl-wrap{max-width:860px;margin:0 auto;padding:clamp(20px,4vw,44px) max(5vw,16px) 48px}
+#gbl h1{font-size:clamp(28px,5vw,38px);line-height:1.05;font-weight:600;margin:0 0 6px;text-wrap:balance}
+#gbl h2{font-size:17px;font-weight:600;margin:26px 0 8px}
+#gbl .gbl-sub{color:var(--mute);margin:0 0 22px;font-size:15px}
+#gbl details.gbl-how{border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:0 16px}
+#gbl details.gbl-how summary{cursor:pointer;font-weight:600;min-height:48px;display:flex;align-items:center}
+#gbl details.gbl-how ol,#gbl details.gbl-how ul{margin:0 0 14px;padding-left:20px;font-size:15px}
+#gbl details.gbl-how li{margin:4px 0}
+#gbl details.gbl-how p{font-size:15px;margin:0 0 10px}
+#gbl .gbl-drop{display:block;margin-top:18px;border:2px dashed var(--line);border-radius:14px;padding:28px 18px;text-align:center;cursor:pointer;background:var(--bg);transition:border-color .15s,background .15s}
+#gbl .gbl-drop.gbl-over{border-color:var(--acc);background:var(--soft)}
+#gbl .gbl-drop b{display:block;font-size:17px;font-weight:600}
+#gbl .gbl-drop span{color:var(--mute);font-size:14px}
+#gbl .gbl-drop:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#gbl .gbl-stage{margin-top:16px;border-radius:12px;overflow:hidden;background:#000;display:none;position:relative}
+#gbl .gbl-stage canvas{display:block;width:100%;height:auto;cursor:crosshair}
+#gbl .gbl-stage.gbl-on{display:block}
+#gbl .gbl-ctl{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:15px}
+#gbl .gbl-ctl input[type=range]{flex:1 1 200px;accent-color:var(--acc);min-height:44px}
+#gbl .gbl-status{color:var(--mute);font-size:14px;min-height:20px;margin-top:8px}
+#gbl .gbl-status.gbl-err{color:var(--yes)}
+#gbl .gbl-res{margin-top:22px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#gbl .gbl-res .gbl-top{padding:14px 16px;background:var(--soft);font-weight:600;font-size:17px}
+#gbl .gbl-res .gbl-item{display:flex;align-items:baseline;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 16px;border-top:1px solid var(--line)}
+#gbl .gbl-res .gbl-item span{font-weight:500;font-size:17px}
+#gbl .gbl-res .gbl-item small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+#gbl .gbl-res strong{font-size:clamp(32px,6vw,44px);line-height:1;font-variant-numeric:tabular-nums;color:var(--acc)}
+#gbl .gbl-calc{padding:10px 16px;font-size:15px;line-height:1.6;font-variant-numeric:tabular-nums;border-top:1px solid var(--line)}
+#gbl .gbl-calc div{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#gbl .gbl-calc div+div{border-top:1px dashed var(--line)}
+#gbl .gbl-calc b{font-weight:600}
+#gbl .gbl-actions{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 10px}
+#gbl .gbl-btn{appearance:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 15px/1 Geist,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;cursor:pointer}
+#gbl .gbl-btn.gbl-primary{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+#gbl .gbl-btn:disabled{opacity:.45;cursor:default}
+#gbl .gbl-btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#gbl pre{margin:0;white-space:pre-wrap;font:15px/1.55 Geist,system-ui,sans-serif;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+@media (prefers-reduced-motion:reduce){#gbl *,#gbl *::before,#gbl *::after{animation:none!important;transition:none!important}}
+:root[data-theme=light] #gbl{color-scheme:light}:root[data-theme=dark] #gbl{color-scheme:dark}
+#gbl .gbl-vh{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}
+#gbl .gbl-nojs{margin-top:10px;padding:10px 14px;border-radius:10px;background:#fdecea;color:#8a1c14;font-size:15px}
+#gbl button,#gbl input{text-transform:none;letter-spacing:normal;box-shadow:none}#gbl .gbl-wrap{text-align:left}#gbl canvas{max-width:100%}
+</style>
+<div id="gbl">
+<main class="gbl-wrap">
+  <h1>Glenoid bone loss calculator</h1>
+  <p class="gbl-sub">Fits a circle of best fit to the inferior glenoid and reports bone loss as ratios, so no scale or calibration is needed.</p>
+  <details class="gbl-how" open>
+    <summary>What the image should look like</summary>
+    <ul>
+      <li><b>CT scan, 3D volume-rendered</b> reconstruction of the scapula (not a single 2D slice).</li>
+      <li><b>En face view</b> of the glenoid: looking straight onto the joint surface, perpendicular to the glenoid face, with the humeral head digitally removed.</li>
+      <li>The <b>whole glenoid face is visible</b>, especially the inferior rim, with nothing overlapping it.</li>
+      <li>The glenoid face is <b>bright against a dark background</b>, as in a standard bone render. Annotations near the rim are fine as long as they don't cross the glenoid face.</li>
+      <li>A screenshot or exported JPEG/PNG is fine. Either shoulder, any orientation where the inferior glenoid is at the bottom of the image.</li>
+    </ul>
+    <p><b>Then:</b> drop the image below and click once in the middle of the glenoid face. If the outline doesn't follow the rim, move the edge sensitivity slider or click again.</p>
+  </details>
+  <label class="gbl-drop" id="gbl-drop" for="gbl-file" tabindex="0">
+    <b>Drop the CT image here</b>
+    <span>or click to choose a file (JPEG or PNG)</span>
+    <input type="file" id="gbl-file" accept="image/*" class="gbl-vh">
+  </label>
+  <div class="gbl-stage" id="gbl-stage"><canvas id="gbl-cv"></canvas></div>
+  <div class="gbl-ctl" id="gbl-ctl" style="display:none">
+    <label for="gbl-sens">Edge sensitivity</label>
+    <input type="range" id="gbl-sens" min="45" max="90" value="70">
+    <span id="gbl-sensV">70%</span>
+  </div>
+  <div class="gbl-status" id="gbl-status" role="status"></div>
+  <div class="gbl-nojs" id="gbl-nojs">If this message stays on screen, your website is blocking this tool's script, so images can't be measured. See the setup notes for the iframe method.</div>
+  <section class="gbl-res" aria-live="polite">
+    <div class="gbl-top">Percentage bone loss</div>
+    <div class="gbl-item"><span>Circle of Best Fit Diameter<small>Defect width ÷ circle diameter</small></span><strong id="gbl-rDia">–</strong></div>
+    <div class="gbl-item"><span>Pico<small>Area of missing region ÷ total circle area</small></span><strong id="gbl-rPico">–</strong></div>
+    <div class="gbl-calc" id="gbl-calc"><div><span>Waiting for an image</span><b></b></div></div>
+  </section>
+  <div class="gbl-actions">
+    <button class="gbl-btn gbl-primary" id="gbl-copyTxt" type="button" disabled>Copy result</button>
+    <button class="gbl-btn" id="gbl-copyImg" type="button" disabled>Copy image</button>
+    <button class="gbl-btn" id="gbl-dl" type="button" disabled>Download image</button>
+    <button class="gbl-btn" id="gbl-reset" type="button">Reset</button>
+  </div>
+  <div class="gbl-status" id="gbl-status2" role="status"></div>
+  <h2>Result text</h2>
+  <pre id="gbl-out">No measurement yet.</pre>
+</main>
+<script>
+/*ANALYSIS-START*/
+function blur(g,w,h){const t=new Float32Array(g.length),o=new Float32Array(g.length);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0,n=0;for(let k=-2;k<=2;k++){const xx=x+k;if(xx>=0&&xx<w){s+=g[y*w+xx];n++}}t[y*w+x]=s/n}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0,n=0;for(let k=-2;k<=2;k++){const yy=y+k;if(yy>=0&&yy<h){s+=t[yy*w+x];n++}}o[y*w+x]=s/n}
+  return o}
+function fitCircle(P){let n=P.length,sx=0,sy=0;for(const p of P){sx+=p[0];sy+=p[1]}const mx=sx/n,my=sy/n;
+  let suu=0,svv=0,suv=0,suuu=0,svvv=0,suvv=0,svuu=0;
+  for(const p of P){const u=p[0]-mx,v=p[1]-my;suu+=u*u;svv+=v*v;suv+=u*v;suuu+=u*u*u;svvv+=v*v*v;suvv+=u*v*v;svuu+=v*u*u}
+  const a=suu,b=suv,c=svv,d=(suuu+suvv)/2,e=(svvv+svuu)/2,det=a*c-b*b;if(Math.abs(det)<1e-9)return null;
+  const uc=(d*c-b*e)/det,vc=(a*e-b*d)/det;return{x:uc+mx,y:vc+my,r:Math.sqrt(uc*uc+vc*vc+(suu+svv)/n)}}
+function analyze(G,w,h,sx,sy,frac){
+  let r=core(G,w,h,sx,sy,frac,null);
+  for(let i=0;i<3&&r&&!r.err;i++){const r2=core(G,w,h,r.C.x,r.C.y,frac,r.thr);if(r2.err)break;const moved=Math.hypot(r2.C.x-r.C.x,r2.C.y-r.C.y);r=r2;if(moved<1)break}
+  return r}
+function core(G,w,h,sx,sy,frac,thr0){
+  const v=[];for(let y=-10;y<=10;y++)for(let x=-10;x<=10;x++){if(x*x+y*y>100)continue;const X=Math.round(sx+x),Y=Math.round(sy+y);if(X>=0&&Y>=0&&X<w&&Y<h)v.push(G[Y*w+X])}
+  v.sort((a,b)=>a-b);const med=v[v.length>>1],thr=thr0??med*frac;
+  if(!thr0&&med<40)return{err:'The point you clicked is dark. Click in the middle of the bright glenoid face.'};
+  const N=180,rays=[],pts=[];
+  for(let i=0;i<N;i++){const t=i*2*Math.PI/N,dx=Math.cos(t),dy=Math.sin(t);let r=3,hit=null,below=0;
+    for(;;r+=0.5){const x=sx+r*dx,y=sy+r*dy;if(x<0||y<0||x>=w-1||y>=h-1)break;
+      if(G[Math.round(y)*w+Math.round(x)]<thr){if(++below>=2){hit=r-0.5;break}}else below=0}
+    rays.push(hit??r);if(hit!=null)pts.push({a:i*360/N,x:sx+hit*dx,y:sy+hit*dy})}
+  const rs=pts.map(p=>Math.hypot(p.x-sx,p.y-sy)).sort((a,b)=>a-b),rmed=rs[rs.length>>1]||1;
+  const cand=pts.filter(p=>p.y>=sy-0.6*rmed&&Math.hypot(p.x-sx,p.y-sy)<rmed*1.8),ybot=Math.max(...cand.map(p=>p.y));if(cand.length<12)return{err:'Could not find the inferior rim. Try another click or a different sensitivity.'};
+  const spread=Math.max(...cand.map(p=>Math.hypot(p.x-sx,p.y-sy)));let seedR=12345;const rnd=()=>((seedR=(seedR*16807)%2147483647)/2147483647);
+  const score=c=>{const tol=Math.max(1.5,0.015*c.r);let s=0;for(const p of cand){const d=Math.hypot(p.x-c.x,p.y-c.y)-c.r;if(Math.abs(d)<tol)s++;else if(d>tol)s-=3}return s};
+  let C=null,bs=-1e9;
+  for(let it=0;it<3000;it++){const a=cand[Math.floor(rnd()*cand.length)],b=cand[Math.floor(rnd()*cand.length)],c=cand[Math.floor(rnd()*cand.length)];
+    if(a===b||b===c||a===c)continue;const c2=fitCircle([[a.x,a.y],[b.x,b.y],[c.x,c.y]]);if(!c2||c2.r<rmed*0.5||c2.r>rmed*1.6||Math.hypot(c2.x-sx,c2.y-sy)>c2.r||Math.abs(c2.y+c2.r-ybot)>Math.max(3,0.04*c2.r))continue;const sc=score(c2);if(sc>bs){bs=sc;C=c2}}
+  let P=[];
+  for(let k=0;k<4&&C;k++){const tol=Math.max(1.5,0.015*C.r);const I=cand.filter(p=>Math.abs(Math.hypot(p.x-C.x,p.y-C.y)-C.r)<tol*1.5);if(I.length<8)break;const C2=fitCircle(I.map(p=>[p.x,p.y]));if(!C2)break;C=C2;P=I}
+  if(!P.length)P=cand;
+  if(!C||C.r<15)return{err:'The circle fit failed. Try clicking again in the centre of the glenoid face.'};
+  const tol=Math.max(2,0.02*C.r);let ss=0;for(const p of P){const d=Math.hypot(p.x-C.x,p.y-C.y)-C.r;ss+=d*d}const rms=Math.sqrt(ss/P.length);
+  const rayAt=(x,y)=>{let t=Math.atan2(y-sy,x-sx);if(t<0)t+=2*Math.PI;const f=t/(2*Math.PI)*N,i0=Math.floor(f)%N,i1=(i0+1)%N,q=f-Math.floor(f);return rays[i0]*(1-q)+rays[i1]*q};
+  const x0=Math.max(0,Math.floor(C.x-C.r)),x1=Math.min(w-1,Math.ceil(C.x+C.r)),y0=Math.max(0,Math.floor(C.y-C.r)),y1=Math.min(h-1,Math.ceil(C.y+C.r));
+  const bw=x1-x0+1,bh=y1-y0+1,M=new Uint8Array(bw*bh);let circN=0;
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){if(Math.hypot(x-C.x,y-C.y)>C.r)continue;circN++;if(Math.hypot(x-sx,y-sy)>rayAt(x,y))M[(y-y0)*bw+(x-x0)]=1}
+  const lab=new Int32Array(bw*bh);let best=0,bestN=0,id=0;const st=[];
+  for(let s=0;s<M.length;s++){if(!M[s]||lab[s])continue;id++;let n=0;st.push(s);lab[s]=id;
+    while(st.length){const c=st.pop();n++;const cx=c%bw,cy=(c-cx)/bw;for(const[ddx,ddy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+ddx,ny=cy+ddy;if(nx<0||ny<0||nx>=bw||ny>=bh)continue;const j=ny*bw+nx;if(M[j]&&!lab[j]){lab[j]=id;st.push(j)}}}
+    if(n>bestN){bestN=n;best=id}}
+  const def=new Uint8Array(bw*bh);let mxs=0,mys=0;for(let s=0;s<def.length;s++)if(best&&lab[s]===best){def[s]=1;mxs+=s%bw+x0;mys+=Math.floor(s/bw)+y0}
+  if(!bestN)return{thr,C,rms,pico:0,width:0,circN,defN:0,def,box:[x0,y0,bw,bh],line:null};
+  const dirT=Math.atan2(mys/bestN-C.y,mxs/bestN-C.x);
+  const L=pts.filter(p=>{const d=Math.hypot(p.x-C.x,p.y-C.y);if(d-C.r>-tol)return false;let df=Math.atan2(p.y-C.y,p.x-C.x)-dirT;df=Math.atan2(Math.sin(df),Math.cos(df));return Math.abs(df)<55*Math.PI/180});
+  let n={x:Math.cos(dirT),y:Math.sin(dirT)},dist;
+  if(L.length>=3){let mx=0,my=0;for(const p of L){mx+=p.x;my+=p.y}mx/=L.length;my/=L.length;let a=0,b=0,c=0;for(const p of L){const u=p.x-mx,v=p.y-my;a+=u*u;b+=u*v;c+=v*v}
+    const th=0.5*Math.atan2(2*b,a-c);let nx=-Math.sin(th),ny=Math.cos(th);if(nx*n.x+ny*n.y<0){nx=-nx;ny=-ny}n={x:nx,y:ny};dist=(mx-C.x)*nx+(my-C.y)*ny}
+  else{dist=Math.min(...L.map(p=>Math.hypot(p.x-C.x,p.y-C.y)),C.r)}
+  dist=Math.max(-C.r,Math.min(C.r,dist));const width=C.r-dist;
+  return{thr,C,rms,pico:bestN/circN,dia:width/(2*C.r),width,dist,n,circN,defN:bestN,def,box:[x0,y0,bw,bh]}}
+/*ANALYSIS-END*/
+</script>
+<script>
+{
+const $=id=>document.getElementById('gbl-'+id);
+const cv=$('cv'),ctx=cv.getContext('2d'),drop=$('drop'),file=$('file'),status=$('status'),status2=$('status2');
+let img=null,G=null,pw=0,ph=0,k=1,seed=null,R=null,name='glenoid';
+const pct=x=>(x*100).toFixed(1)+'%';
+function say(t,err){status.textContent=t;status.classList.toggle('gbl-err',!!err)}
+function load(f){
+  if(!f||!f.type.startsWith('image/')){say('That file is not an image. Use a JPEG or PNG.',true);return}
+  name=(f.name||'glenoid').replace(/\.[^.]+$/,'').replace(/[^\w\- ]+/g,'')||'glenoid';
+  const im=new Image(),fr=new FileReader();
+  im.onload=()=>{img=im;const s=Math.min(1,900/Math.max(im.width,im.height));pw=Math.round(im.width*s);ph=Math.round(im.height*s);k=im.width/pw;
+    const oc=document.createElement('canvas');oc.width=pw;oc.height=ph;const o=oc.getContext('2d');o.drawImage(im,0,0,pw,ph);
+    const d=o.getImageData(0,0,pw,ph).data,g=new Float32Array(pw*ph);for(let i=0;i<g.length;i++)g[i]=(d[i*4]+d[i*4+1]+d[i*4+2])/3;G=blur(g,pw,ph);
+    cv.width=im.width;cv.height=im.height;seed=null;R=null;draw();$('stage').classList.add('gbl-on');$('ctl').style.display='flex';show();
+    say('Now click in the middle of the glenoid face.')};
+  im.onerror=()=>say('This image could not be opened. Try saving it as a JPEG or PNG.',true);
+  fr.onload=()=>{im.src=fr.result};fr.onerror=()=>say('This file could not be read.',true);fr.readAsDataURL(f)}
+file.addEventListener('change',()=>load(file.files[0]));
+drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();file.click()}});
+['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('gbl-over')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('gbl-over')}));
+drop.addEventListener('drop',e=>load(e.dataTransfer.files[0]));
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files[0])load(e.dataTransfer.files[0])});
+cv.addEventListener('click',e=>{if(!img)return;const b=cv.getBoundingClientRect();seed=[(e.clientX-b.left)/b.width*pw,(e.clientY-b.top)/b.height*ph];run()});
+$('sens').addEventListener('input',e=>{$('sensV').textContent=e.target.value+'%';if(seed)run()});
+function run(){
+  const r=analyze(G,pw,ph,seed[0],seed[1],$('sens').value/100);
+  if(r.err){R=null;draw();show();say(r.err,true);return}
+  R=r;draw();show();
+  say(r.rms>Math.max(2,0.02*r.C.r)*0.8?'Measured, but the rim fit is loose. Check the circle follows the inferior rim.':'Measured. Check that the circle follows the inferior rim; click again or adjust sensitivity if not.')}
+function draw(){
+  if(!img)return;ctx.drawImage(img,0,0);
+  const lw=Math.max(2,img.width/600);
+  if(seed&&!R){ctx.fillStyle='#ffd400';ctx.beginPath();ctx.arc(seed[0]*k,seed[1]*k,lw*3,0,7);ctx.fill()}
+  if(!R)return;const{C,box}=R;
+  const [x0,y0,bw,bh]=box,mc=document.createElement('canvas');mc.width=bw;mc.height=bh;const m=mc.getContext('2d'),md=m.createImageData(bw,bh);
+  for(let i=0;i<R.def.length;i++)if(R.def[i]){md.data[i*4]=220;md.data[i*4+1]=40;md.data[i*4+2]=40;md.data[i*4+3]=110}
+  m.putImageData(md,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(mc,x0*k,y0*k,bw*k,bh*k);
+  const cx=C.x*k,cy=C.y*k,r=C.r*k;
+  ctx.lineWidth=lw*1.5;ctx.strokeStyle='#00dcff';ctx.beginPath();ctx.arc(cx,cy,r,0,2*Math.PI);ctx.stroke();
+  ctx.fillStyle='#00dcff';ctx.beginPath();ctx.arc(cx,cy,lw*2.2,0,7);ctx.fill();
+  if(R.n&&R.width>0){const n=R.n,d=R.dist*k;
+    ctx.setLineDash([lw*4,lw*3]);ctx.strokeStyle='#ffd400';ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(cx-r*n.x,cy-r*n.y);ctx.lineTo(cx+r*n.x,cy+r*n.y);ctx.stroke();ctx.setLineDash([]);
+    const qx=cx+d*n.x,qy=cy+d*n.y,half=Math.sqrt(Math.max(0,r*r-d*d));
+    ctx.strokeStyle='rgba(255,70,70,.85)';ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(qx+half*n.y,qy-half*n.x);ctx.lineTo(qx-half*n.y,qy+half*n.x);ctx.stroke();
+    ctx.strokeStyle='#ff4646';ctx.lineWidth=lw*2.2;ctx.beginPath();ctx.moveTo(qx,qy);ctx.lineTo(cx+r*n.x,cy+r*n.y);ctx.stroke()}
+  const fs=Math.max(14,Math.round(img.width/55)),pad=fs*0.6,L=['Percentage bone loss','Circle of Best Fit Diameter: '+pct(R.dia),'Pico: '+pct(R.pico)];
+  ctx.font=`600 ${fs}px Geist, system-ui, sans-serif`;const tw=Math.max(...L.map(t=>ctx.measureText(t).width))+pad*2,th=L.length*fs*1.35+pad*1.4;
+  const bx=img.width-tw-fs*0.8,by=img.height-th-fs*0.8;ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillRect(bx,by,tw,th);
+  L.forEach((t,i)=>{ctx.font=`${i?500:600} ${fs}px Geist, system-ui, sans-serif`;ctx.fillStyle=i?'#ffd400':'#ffffff';ctx.fillText(t,bx+pad,by+pad*0.7+fs*(i*1.35+1))})}
+function show(){
+  const on=!!R;['copyTxt','copyImg','dl'].forEach(i=>$(i).disabled=!on);
+  $('rDia').textContent=on?pct(R.dia):'–';$('rPico').textContent=on?pct(R.pico):'–';
+  const rows=on?[['Circle of best fit diameter','100 units (fitted to the inferior rim)'],['Defect width',(R.dia*100).toFixed(1)+' units'],['Diameter bone loss',`${(R.dia*100).toFixed(1)} ÷ 100 = ${pct(R.dia)}`],['Missing area ÷ circle area',`${R.defN.toLocaleString()} ÷ ${R.circN.toLocaleString()} px = ${pct(R.pico)}`]]:[[img?'Click the middle of the glenoid face':'Waiting for an image','']];
+  $('calc').innerHTML=rows.map(r=>`<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
+  $('out').textContent=on?['Glenoid bone loss (3D CT, en face, circle of best fit to the inferior glenoid)','Percentage bone loss:',`  Circle of Best Fit Diameter: ${pct(R.dia)} (defect width ÷ circle diameter)`,`  Pico: ${pct(R.pico)} (missing area ÷ total circle area)`].join('\n'):'No measurement yet.'}
+const blob=()=>new Promise(r=>cv.toBlob(r,'image/png'));
+function selectOut(){const r=document.createRange();r.selectNodeContents($('out'));const s=getSelection();s.removeAllRanges();s.addRange(r)}
+$('copyTxt').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('out').textContent);status2.textContent='Result copied.'}catch(e){selectOut();status2.textContent='Copy was blocked here. The result is selected, so copy it by hand.'}});
+$('copyImg').addEventListener('click',async()=>{try{if(!window.ClipboardItem)throw 0;await navigator.clipboard.write([new ClipboardItem({'image/png':blob()})]);status2.textContent='Image copied. Paste it into your notes or report.'}catch(e){status2.textContent='This browser blocked copying the image. Use Download image, or right-click the image and choose Copy image.'}});
+$('dl').addEventListener('click',async()=>{try{const b=await blob(),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name+'-bone-loss.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);status2.textContent='Download started.'}catch(e){status2.textContent='Download was blocked here. Right-click the image and choose Save image as.'}});
+$('reset').addEventListener('click',()=>{img=G=seed=R=null;file.value='';$('stage').classList.remove('gbl-on');$('ctl').style.display='none';$('sens').value=70;$('sensV').textContent='70%';show();say('');status2.textContent=''});
+show();$('nojs').remove();
+}
+</script>
+</div>
+</body>
+</html>
