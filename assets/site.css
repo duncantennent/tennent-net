@@ -210,3 +210,19 @@ main.band{padding-top:clamp(8px,2vw,24px)}
 .prose figure.wideimg.narrow{max-width:520px;background:#000;padding:0;overflow:hidden}
 .prose figure.wideimg.narrow img{border-radius:0;margin:0 auto}
 .prose figure.wideimg.narrow figcaption{background:#fff;padding:10px 14px;margin:0}
+
+/* MLA lecture videos */
+.vsec{margin:48px 0 0}
+.vsec h2{margin:0 0 6px}
+.vsec .lede{margin:0 0 22px;color:var(--mute)}
+.vcards{grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}
+.ccard .thumb.play{position:relative;overflow:hidden;background:#102b4c}
+.ccard .thumb.play::after{content:"";position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgb(16 43 76/.82) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5v14l11-7z' fill='%23fff'/%3E%3C/svg%3E") 55% 50%/28px no-repeat;box-shadow:0 6px 18px rgb(0 0 0/.3);transition:transform .25s,background-color .25s}
+.ccard:hover .thumb.play::after{transform:scale(1.08);background-color:#1d5f9e}
+.ccard .vnum{display:block;font:600 12px/1 Figtree,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--steel);margin:0 0 8px}
+.vcards .ccard h2,.vcards .ccard h3{font-size:19px;margin:0}
+.vembed{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 12px 32px rgb(19 35 58/.16);margin:0 0 24px}
+.vembed iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vnav{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:28px 0 0;padding:20px 0 0;border-top:1px solid var(--line)}
+.vnav a{text-decoration:none;font-weight:600}
+.photostrip.land img{aspect-ratio:4/3}
