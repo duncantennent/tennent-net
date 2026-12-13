@@ -27,12 +27,13 @@
 #gbl .gbl-drop span{color:var(--mute);font-size:14px}
 #gbl .gbl-drop:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #gbl .gbl-stage{margin-top:16px;border-radius:12px;overflow:hidden;background:#000;display:none;position:relative}
-#gbl .gbl-stage canvas{display:block;width:100%;height:auto;cursor:crosshair}
+#gbl .gbl-stage canvas{display:block;width:auto;height:auto;max-width:100%;max-height:640px;margin:0 auto;cursor:crosshair;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #gbl .gbl-stage.gbl-on{display:block}
 #gbl .gbl-ctl{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:15px}
 #gbl .gbl-ctl input[type=range]{flex:1 1 200px;accent-color:var(--acc);min-height:44px}
 #gbl .gbl-status{color:var(--mute);font-size:14px;min-height:20px;margin-top:8px}
-#gbl .gbl-status.gbl-err{color:var(--yes)}
+#gbl .gbl-status.gbl-err{color:#c62828;font-weight:600}
+#gbl #gbl-status{font-size:16px;font-weight:600;color:var(--ink);margin-top:14px}
 #gbl .gbl-res{margin-top:22px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 #gbl .gbl-res .gbl-top{padding:14px 16px;background:var(--soft);font-weight:600;font-size:17px}
 #gbl .gbl-res .gbl-item{display:flex;align-items:baseline;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 16px;border-top:1px solid var(--line)}
@@ -75,13 +76,13 @@
     <span>or click to choose a file (JPEG or PNG)</span>
     <input type="file" id="gbl-file" accept="image/*" class="gbl-vh">
   </label>
+  <div class="gbl-status" id="gbl-status" role="status"></div>
   <div class="gbl-stage" id="gbl-stage"><canvas id="gbl-cv"></canvas></div>
   <div class="gbl-ctl" id="gbl-ctl" style="display:none">
     <label for="gbl-sens">Edge sensitivity</label>
     <input type="range" id="gbl-sens" min="45" max="90" value="70">
     <span id="gbl-sensV">70%</span>
   </div>
-  <div class="gbl-status" id="gbl-status" role="status"></div>
   <div class="gbl-nojs" id="gbl-nojs">If this message stays on screen, your website is blocking this tool's script, so images can't be measured. See the setup notes for the iframe method.</div>
   <section class="gbl-res" aria-live="polite">
     <div class="gbl-top">Percentage bone loss</div>
@@ -117,7 +118,7 @@ function analyze(G,w,h,sx,sy,frac){
 function core(G,w,h,sx,sy,frac,thr0){
   const v=[];for(let y=-10;y<=10;y++)for(let x=-10;x<=10;x++){if(x*x+y*y>100)continue;const X=Math.round(sx+x),Y=Math.round(sy+y);if(X>=0&&Y>=0&&X<w&&Y<h)v.push(G[Y*w+X])}
   v.sort((a,b)=>a-b);const med=v[v.length>>1],thr=thr0??med*frac;
-  if(!thr0&&med<40)return{err:'The point you clicked is dark. Click in the middle of the bright glenoid face.'};
+  if(!thr0&&med<25)return{err:'The point you clicked is dark. Click in the middle of the bright glenoid face.'};
   const N=180,rays=[],pts=[];
   for(let i=0;i<N;i++){const t=i*2*Math.PI/N,dx=Math.cos(t),dy=Math.sin(t);let r=3,hit=null,below=0;
     for(;;r+=0.5){const x=sx+r*dx,y=sy+r*dy;if(x<0||y<0||x>=w-1||y>=h-1)break;
@@ -170,7 +171,7 @@ function load(f){
     const oc=document.createElement('canvas');oc.width=pw;oc.height=ph;const o=oc.getContext('2d');o.drawImage(im,0,0,pw,ph);
     const d=o.getImageData(0,0,pw,ph).data,g=new Float32Array(pw*ph);for(let i=0;i<g.length;i++)g[i]=(d[i*4]+d[i*4+1]+d[i*4+2])/3;G=blur(g,pw,ph);
     cv.width=im.width;cv.height=im.height;seed=null;R=null;draw();$('stage').classList.add('gbl-on');$('ctl').style.display='flex';show();
-    say('Now click in the middle of the glenoid face.')};
+    say('Now click in the middle of the glenoid face.');try{$('status').scrollIntoView({block:'start',behavior:'smooth'});parent!==window&&parent.document.getElementById&&0}catch(e){}};
   im.onerror=()=>say('This image could not be opened. Try saving it as a JPEG or PNG.',true);
   fr.onload=()=>{im.src=fr.result};fr.onerror=()=>say('This file could not be read.',true);fr.readAsDataURL(f)}
 file.addEventListener('change',()=>load(file.files[0]));
@@ -180,7 +181,11 @@ drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDe
 drop.addEventListener('drop',e=>load(e.dataTransfer.files[0]));
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files[0])load(e.dataTransfer.files[0])});
-cv.addEventListener('click',e=>{if(!img)return;const b=cv.getBoundingClientRect();seed=[(e.clientX-b.left)/b.width*pw,(e.clientY-b.top)/b.height*ph];run()});
+let down=null;
+cv.addEventListener('dragstart',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+cv.addEventListener('pointerup',e=>{if(!img||!down)return;const moved=Math.hypot(e.clientX-down[0],e.clientY-down[1]);down=null;if(moved>12)return;
+  const b=cv.getBoundingClientRect();seed=[(e.clientX-b.left)/b.width*pw,(e.clientY-b.top)/b.height*ph];say('Measuring…');requestAnimationFrame(()=>setTimeout(()=>{try{run()}catch(err){R=null;draw();show();say('Something went wrong measuring this image. Try clicking again, or try a different image.',true)}},0))});
 $('sens').addEventListener('input',e=>{$('sensV').textContent=e.target.value+'%';if(seed)run()});
 function run(){
   const r=analyze(G,pw,ph,seed[0],seed[1],$('sens').value/100);
