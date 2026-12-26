@@ -70,15 +70,15 @@
 <div id="gbl">
 <main class="gbl-wrap">
   <h1>Glenoid bone loss calculator</h1>
-  <p class="gbl-sub">You mark the inferior glenoid rim and the edge of the bone loss; the tool fits the circle of best fit and reports bone loss as ratios, so no scale or calibration is needed.</p>
+  <p class="gbl-sub">You mark the long axis of the glenoid and the edge of the bone loss. The circle of best fit is drawn with a diameter of 0.76 × the long axis, and bone loss is reported as ratios, so no scale or calibration is needed.</p>
   <details class="gbl-how" open>
     <summary>How to use it</summary>
     <ol>
       <li>Load a <b>3D CT reconstruction, en face view</b> of the glenoid with the humeral head removed, inferior glenoid at the bottom.</li>
-      <li><b>Crop (recommended):</b> press <i>Crop to the glenoid</i> and drag a box around it. The glenoid is enlarged to fill the screen for accurate marking. <i>Full screen</i> makes it larger still.</li>
-      <li><b>Mark the rim:</b> tap or click at least 3 points (ideally 5 to 8) around the <b>intact inferior glenoid rim</b>, avoiding the defect. The circle of best fit updates as you go.</li>
-      <li><b>Mark the defect:</b> press <i>Mark the defect line</i>, then place 2 points along the edge of the bone loss.</li>
-      <li>Drag any point to adjust it. A magnifier appears while you drag, for precise placement.</li>
+      <li><b>Crop (recommended):</b> press <i>Crop to the glenoid</i> and drag a box around it, to enlarge it for accurate marking. <i>Full screen</i> makes it larger still.</li>
+      <li><b>Long axis:</b> this is found automatically. The inferior end is found from the inferior rim; <b>check the top point</b>, as the coracoid can be mistaken for the top of the glenoid. If it is wrong, just tap the top of the glenoid and the axis is redrawn through the inferior circle. Or press <i>Clear this step</i> and tap both ends yourself. The circle diameter is 0.76 × the long axis length, and the circle touches the inferior end, centred on the long axis.</li>
+      <li><b>Defect line:</b> press <i>Defect line</i> and place 2 points along the edge of the bone loss.</li>
+      <li>Drag any point to adjust it. A magnifier appears while you drag.</li>
     </ol>
   </details>
   <label class="gbl-drop" id="gbl-drop" for="gbl-file" tabindex="0">
@@ -89,14 +89,15 @@
   <div id="gbl-work" style="display:none">
     <div class="gbl-steps" role="group" aria-label="Step">
       <button class="gbl-step" id="gbl-s0" type="button" aria-pressed="false"><i>⤢</i><span id="gbl-cropL">Crop to the glenoid</span></button>
-      <button class="gbl-step" id="gbl-s1" type="button" aria-pressed="true"><i>1</i>Mark the inferior rim</button>
-      <button class="gbl-step" id="gbl-s2" type="button" aria-pressed="false" disabled><i>2</i>Mark the defect line</button>
+      <button class="gbl-step" id="gbl-s1" type="button" aria-pressed="true"><i>1</i>Long axis</button>
+      <button class="gbl-step" id="gbl-s3" type="button" aria-pressed="false" disabled><i>2</i>Defect line</button>
     </div>
     <div class="gbl-status" id="gbl-status" role="status"></div>
     <div class="gbl-stage gbl-on" id="gbl-stage"><canvas id="gbl-cv"></canvas></div>
     <div class="gbl-tools">
+      <button class="gbl-btn" id="gbl-auto" type="button">Auto-detect long axis</button>
       <button class="gbl-btn" id="gbl-undo" type="button">Undo last point</button>
-      <button class="gbl-btn" id="gbl-clear" type="button">Clear points</button>
+      <button class="gbl-btn" id="gbl-clear" type="button">Clear this step</button>
       <button class="gbl-btn" id="gbl-fs" type="button" hidden>Full screen</button>
     </div>
   </div>
@@ -119,26 +120,38 @@
 </main>
 <script>
 {
+const K=0.76;
 const $=id=>document.getElementById('gbl-'+id);
-const cv=$('cv'),ctx=cv.getContext('2d'),drop=$('drop'),file=$('file'),status=$('status'),status2=$('status2');
-let base=null,crop=null,img=null,W=0,H=0,name='glenoid',mode=1,rim=[],ln=[],drag=null,hover=null,R=null,raf=0;
+const cv=$('cv'),ctx=cv.getContext('2d'),drop=$('drop'),file=$('file'),status=$('status'),status2=$('status2'),work=$('work');
+let base=null,crop=null,img=null,W=0,H=0,name='glenoid',mode=1,ax=[],rim=[],ln=[],ctr=null,drag=null,R=null,raf=0;
 const pct=x=>(x*100).toFixed(1)+'%';
+const steps=[$('s0'),$('s1'),{setAttribute(){},addEventListener(){},disabled:false},$('s3')];
 function say(t,err){status.textContent=t;status.classList.toggle('gbl-err',!!err)}
 function fitCircle(P){const n=P.length;if(n<3)return null;let sx=0,sy=0;for(const p of P){sx+=p.x;sy+=p.y}const mx=sx/n,my=sy/n;
-  let suu=0,svv=0,suv=0,suuu=0,svvv=0,suvv=0,svuu=0;
-  for(const p of P){const u=p.x-mx,v=p.y-my;suu+=u*u;svv+=v*v;suv+=u*v;suuu+=u*u*u;svvv+=v*v*v;suvv+=u*v*v;svuu+=v*u*u}
-  const d=(suuu+suvv)/2,e=(svvv+svuu)/2,det=suu*svv-suv*suv;if(Math.abs(det)<1e-6)return null;
-  const uc=(d*svv-suv*e)/det,vc=(suu*e-suv*d)/det,r=Math.sqrt(uc*uc+vc*vc+(suu+svv)/n);
-  let ss=0;for(const p of P){const q=Math.hypot(p.x-uc-mx,p.y-vc-my)-r;ss+=q*q}
-  return{x:uc+mx,y:vc+my,r,rms:Math.sqrt(ss/n)}}
-function compute(){
-  const C=fitCircle(rim);R=null;if(!C)return;R={C};
-  if(ln.length<2)return;const[a,b]=ln,L=Math.hypot(b.x-a.x,b.y-a.y);if(L<2)return;
-  const ux=(b.x-a.x)/L,uy=(b.y-a.y)/L;let nx=-uy,ny=ux;let sd=(a.x-C.x)*nx+(a.y-C.y)*ny;if(sd<0){nx=-nx;ny=-ny;sd=-sd}
-  const dist=Math.min(sd,C.r),width=C.r-dist,seg=C.r*C.r*Math.acos(dist/C.r)-dist*Math.sqrt(Math.max(0,C.r*C.r-dist*dist));
-  Object.assign(R,{n:{x:nx,y:ny},dist,width,dia:width/(2*C.r),pico:seg/(Math.PI*C.r*C.r),outside:sd>=C.r})}
+  let suu=0,svv=0,suv=0,suuu=0,svvv=0,suvv=0,svuu=0;for(const p of P){const u=p.x-mx,v=p.y-my;suu+=u*u;svv+=v*v;suv+=u*v;suuu+=u*u*u;svvv+=v*v*v;suvv+=u*v*v;svuu+=v*u*u}
+  const d=(suuu+suvv)/2,e=(svvv+svuu)/2,det=suu*svv-suv*suv;if(Math.abs(det)<1e-9)return null;const uc=(d*svv-suv*e)/det,vc=(suu*e-suv*d)/det;return{x:uc+mx,y:vc+my,r:Math.sqrt(uc*uc+vc*vc+(suu+svv)/n)}}
+function fixedFit(P,r,c0){ // centre of circle radius r fitting points P, start c0
+  if(P.length===2){const[a,b]=P,mx=(a.x+b.x)/2,my=(a.y+b.y)/2,d=Math.hypot(b.x-a.x,b.y-a.y);if(d<1e-6)return c0;
+    if(d>=2*r)return{x:mx,y:my};const h=Math.sqrt(r*r-d*d/4),nx=-(b.y-a.y)/d,ny=(b.x-a.x)/d,c1={x:mx+nx*h,y:my+ny*h},c2={x:mx-nx*h,y:my-ny*h};
+    return Math.hypot(c1.x-c0.x,c1.y-c0.y)<Math.hypot(c2.x-c0.x,c2.y-c0.y)?c1:c2}
+  let c={...c0};for(let it=0;it<50;it++){let gx=0,gy=0,hxx=0,hxy=0,hyy=0;
+    for(const p of P){const dx=c.x-p.x,dy=c.y-p.y,d=Math.hypot(dx,dy)||1e-9,e=d-r,jx=dx/d,jy=dy/d;gx+=e*jx;gy+=e*jy;hxx+=jx*jx;hxy+=jx*jy;hyy+=jy*jy}
+    const det=hxx*hyy-hxy*hxy;if(Math.abs(det)<1e-9)break;const sx=(hyy*gx-hxy*gy)/det,sy=(hxx*gy-hxy*gx)/det;c.x-=sx;c.y-=sy;if(Math.hypot(sx,sy)<1e-4)break}
+  return c}
+function compute(){R=null;if(ax.length<2)return;
+  const[p,q]=ax;if(Math.hypot(q.x-p.x,q.y-p.y)<4)return;const inf=p.y>=q.y?p:q,sup=inf===p?q:p;
+  let ux,uy,o,useLine=rim.length===2&&Math.hypot(rim[1].x-rim[0].x,rim[1].y-rim[0].y)>4;
+  if(useLine){const d=Math.hypot(rim[1].x-rim[0].x,rim[1].y-rim[0].y);ux=(rim[1].x-rim[0].x)/d;uy=(rim[1].y-rim[0].y)/d;if((sup.x-inf.x)*ux+(sup.y-inf.y)*uy<0){ux=-ux;uy=-uy}o=rim[0]}
+  else{const d=Math.hypot(sup.x-inf.x,sup.y-inf.y);ux=(sup.x-inf.x)/d;uy=(sup.y-inf.y)/d;o=inf}
+  const proj=pt=>{const t=(pt.x-o.x)*ux+(pt.y-o.y)*uy;return{x:o.x+ux*t,y:o.y+uy*t,t}};
+  const fi=proj(inf),fs=proj(sup),L=fs.t-fi.t;if(L<4)return;const r=K*L/2,C={x:fi.x+ux*r,y:fi.y+uy*r};
+  R={L,D:2*r,C:{x:C.x,y:C.y,r},inf,sup,fi,fs,useLine,u:{x:ux,y:uy}};
+  if(ln.length<2)return;const[a,b]=ln,LL=Math.hypot(b.x-a.x,b.y-a.y);if(LL<2)return;
+  let nx=-(b.y-a.y)/LL,ny=(b.x-a.x)/LL,sd=(a.x-C.x)*nx+(a.y-C.y)*ny;if(sd<0){nx=-nx;ny=-ny;sd=-sd}
+  const dist=Math.min(sd,r),width=r-dist,seg=r*r*Math.acos(dist/r)-dist*Math.sqrt(Math.max(0,r*r-dist*dist));
+  Object.assign(R,{n:{x:nx,y:ny},dist,width,dia:width/(2*r),pico:seg/(Math.PI*r*r),outside:sd>=r})}
 const scale=()=>cv.width/cv.getBoundingClientRect().width;
-const work=$('work'),fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
 function viewH(){if(fsEl())return innerHeight;try{if(parent!==window)return parent.innerHeight}catch(e){}return innerHeight}
 function fit(){if(!img)return;const st=$('stage'),avail=st.clientWidth||work.clientWidth,ctlH=fsEl()?(work.scrollHeight-st.offsetHeight)+28:st.offsetTop-work.offsetTop+(parent!==window?90:20),
   maxH=Math.max(320,viewH()-ctlH),k=Math.min(avail/W,maxH/H);cv.style.width=Math.floor(W*k)+'px';cv.style.height=Math.floor(H*k)+'px'}
@@ -147,15 +160,56 @@ addEventListener('resize',fit);try{parent!==window&&parent.addEventListener('res
 if(work.requestFullscreen||work.webkitRequestFullscreen)$('fs').hidden=false;
 $('fs').addEventListener('click',()=>{if(fsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else(work.requestFullscreen||work.webkitRequestFullscreen).call(work)});
 function pos(e){const b=cv.getBoundingClientRect(),s=cv.width/b.width;return{x:(e.clientX-b.left)*s,y:(e.clientY-b.top)*s}}
-function hit(p){const t=26*scale();let best=null,bd=t;for(const[arr,kind]of[[ln,2],[rim,1]])arr.forEach((q,i)=>{const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;best={arr,i,kind}}});return best}
+function hit(p){const t=26*scale();let best=null,bd=t;
+  for(const[arr,kind]of[[ln,3],[rim,2],[ax,1]])arr.forEach((q,i)=>{const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;best={arr,i,kind}}});
+  return best}
+function autoAxis(){
+  if(!img)return false;const sc=Math.min(1,360/Math.max(W,H)),w=Math.max(8,Math.round(W*sc)),h=Math.max(8,Math.round(H*sc));
+  const oc=document.createElement('canvas');oc.width=w;oc.height=h;const g=oc.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,w,h);
+  const d=g.getImageData(0,0,w,h).data,N=w*h,Y=new Uint8Array(N),hist=new Uint32Array(256);
+  for(let i=0;i<N;i++){const v=(d[i*4]*77+d[i*4+1]*150+d[i*4+2]*29)>>8;Y[i]=v;hist[v]++}
+  let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let sB=0,wB=0,best=0,thr=128;
+  for(let t=0;t<256;t++){wB+=hist[t];if(!wB)continue;const wF=N-wB;if(!wF)break;sB+=t*hist[t];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>best){best=v;thr=t}}
+  const B=new Uint8Array(N);for(let i=0;i<N;i++)B[i]=Y[i]>thr?1:0;
+  const morph=(A,er)=>{const O=new Uint8Array(N);for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=er?1:0;for(let dy=-1;dy<=1&&(er?v:!v);dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;const a=(xx<0||yy<0||xx>=w||yy>=h)?0:A[yy*w+xx];if(er&&!a){v=0;break}if(!er&&a){v=1;break}}O[y*w+x]=v}return O};
+  let E=morph(morph(B,1),1);
+  // seed: set pixel nearest the centre
+  const cx=w>>1,cy=h>>1;let seed=-1,bd=1e9;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(E[y*w+x]){const dd=(x-cx)**2+(y-cy)**2;if(dd<bd){bd=dd;seed=y*w+x}}
+  if(seed<0)return false;
+  const Cm=new Uint8Array(N),st=[seed];Cm[seed]=1;while(st.length){const i=st.pop(),x=i%w,y=(i/w)|0;for(const j of[x>0?i-1:-1,x<w-1?i+1:-1,y>0?i-w:-1,y<h-1?i+w:-1])if(j>=0&&E[j]&&!Cm[j]){Cm[j]=1;st.push(j)}}
+  let M=morph(morph(Cm,0),0);for(let i=0;i<N;i++)M[i]&=B[i];
+  // fill holes
+  const out=new Uint8Array(N),q=[];for(let x=0;x<w;x++){q.push(x,(h-1)*w+x)}for(let y=0;y<h;y++){q.push(y*w,y*w+w-1)}
+  for(const i of q)if(!M[i]&&!out[i])out[i]=1;const st2=q.filter(i=>out[i]);while(st2.length){const i=st2.pop(),x=i%w,y=(i/w)|0;for(const j of[x>0?i-1:-1,x<w-1?i+1:-1,y>0?i-w:-1,y<h-1?i+w:-1])if(j>=0&&!M[j]&&!out[j]){out[j]=1;st2.push(j)}}
+  let n=0,pts=[];for(let i=0;i<N;i++)if(!out[i]){n++;const x=i%w,y=(i/w)|0;if(x===0||y===0||x===w-1||y===h-1||out[i-1]||out[i+1]||out[i-w]||out[i+w])pts.push([x+.5,y+.5])}
+  if(n<N*0.01||pts.length<3)return false;
+  // robust circle through the inferior rim (RANSAC), then axis from the superior pole through its centre
+  const circ3=(p,q,r)=>{const ax_=p[0],ay=p[1],bx=q[0],by=q[1],cx_=r[0],cy_=r[1],dd=2*(ax_*(by-cy_)+bx*(cy_-ay)+cx_*(ay-by));if(Math.abs(dd)<1e-6)return null;
+    const a2=ax_*ax_+ay*ay,b2=bx*bx+by*by,c2=cx_*cx_+cy_*cy_,ux_=(a2*(by-cy_)+b2*(cy_-ay)+c2*(ay-by))/dd,uy_=(a2*(cx_-bx)+b2*(ax_-cx_)+c2*(bx-ax_))/dd;return[ux_,uy_,Math.hypot(ax_-ux_,ay-uy_)]};
+  let ext=0;{let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of pts){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}ext=Math.max(x1-x0,y1-y0)}
+  const tol=Math.max(1.2,ext*0.012);let bestC=null,bestN=0,seedR=12345;const rnd=()=>{seedR=(seedR*1103515245+12345)&0x7fffffff;return seedR/0x7fffffff};
+  for(let it=0;it<600;it++){const c=circ3(pts[(rnd()*pts.length)|0],pts[(rnd()*pts.length)|0],pts[(rnd()*pts.length)|0]);if(!c||c[2]<ext*0.2||c[2]>ext*0.6)continue;
+    let k=0;for(const p of pts)if(Math.abs(Math.hypot(p[0]-c[0],p[1]-c[1])-c[2])<tol)k++;if(k>bestN){bestN=k;bestC=c}}
+  if(!bestC)return false;
+  {const inl=pts.filter(p=>Math.abs(Math.hypot(p[0]-bestC[0],p[1]-bestC[1])-bestC[2])<tol).map(p=>({x:p[0],y:p[1]}));const f=fitCircle(inl);if(f)bestC=[f.x,f.y,f.r]}
+  let sp=null,sd=-1;for(const p of pts){const dd=Math.hypot(p[0]-bestC[0],p[1]-bestC[1]);if(dd>sd&&dd<=bestC[2]*1.85){sd=dd;sp=p}}if(!sp)return false;
+  const ux=(sp[0]-bestC[0])/sd,uy=(sp[1]-bestC[1])/sd;
+  infC={x:bestC[0]/sc,y:bestC[1]/sc,r:bestC[2]/sc};
+  const a={x:sp[0]/sc,y:sp[1]/sc},b={x:(bestC[0]-ux*bestC[2])/sc,y:(bestC[1]-uy*bestC[2])/sc};
+  if(Math.hypot(b.x-a.x,b.y-a.y)<20)return false;ax=a.y<b.y?[a,b]:[b,a];ln=[];return true}
+function runAuto(){infC=null;const ok=autoAxis();if(!ok){ax=[];setMode(1);say('The long axis could not be found automatically. Tap the most superior point of the glenoid, then the most inferior point.',true);return}setMode(1);auto=true;update()}
+let auto=false,infC=null;
+function setTop(p){const dx=p.x-infC.x,dy=p.y-infC.y,d=Math.hypot(dx,dy);if(d<infC.r*0.5)return false;const ux=dx/d,uy=dy/d;ax=[{x:p.x,y:p.y},{x:infC.x-ux*infC.r,y:infC.y-uy*infC.r}];ln=[];return true}
+$('auto').addEventListener('click',runAuto);
+function setImg(c){img=c;W=c.width;H=c.height;cv.width=W;cv.height=H;ax=[];rim=[];ln=[];ctr=null;R=null}
 function load(f){
   if(!f||!f.type.startsWith('image/')){say('That file is not an image. Use a JPEG or PNG.',true);return}
   name=(f.name||'glenoid').replace(/\.[^.]+$/,'').replace(/[^\w\- ]+/g,'')||'glenoid';
   const im=new Image(),fr=new FileReader();
-  im.onload=()=>{const s=Math.min(2.5,1800/Math.max(im.width,im.height));W=Math.round(im.width*s);H=Math.round(im.height*s);
-    const oc=document.createElement('canvas');oc.width=W;oc.height=H;oc.getContext('2d').drawImage(im,0,0,W,H);base=oc;setImg(oc);
-    rim=[];ln=[];setMode(1);$('work').style.display='';drop.style.display='none';fit();update();setTimeout(fit,50);
-    setTimeout(()=>{fit();try{const fe=window.frameElement;if(fe){const h=parent.document.querySelector('header');const off=(h?h.getBoundingClientRect().height:0)+8;parent.scrollTo({top:fe.getBoundingClientRect().top+parent.scrollY+work.getBoundingClientRect().top-off,behavior:'smooth'})}else work.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},150)};
+  im.onload=()=>{const s=Math.min(2.5,1800/Math.max(im.width,im.height));const w=Math.round(im.width*s),h=Math.round(im.height*s);
+    const oc=document.createElement('canvas');oc.width=w;oc.height=h;oc.getContext('2d').drawImage(im,0,0,w,h);base=oc;setImg(oc);
+    $('cropL').textContent='Crop to the glenoid';work.style.display='';drop.style.display='none';setMode(1);fit();runAuto();
+    setTimeout(()=>{fit();try{const fe=window.frameElement;if(fe){const hd=parent.document.querySelector('header');const off=(hd?hd.getBoundingClientRect().height:0)+8;parent.scrollTo({top:fe.getBoundingClientRect().top+parent.scrollY+work.getBoundingClientRect().top-off,behavior:'smooth'})}else work.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},150)};
   im.onerror=()=>say('This image could not be opened. Try saving it as a JPEG or PNG.',true);
   fr.onload=()=>{im.src=fr.result};fr.onerror=()=>say('This file could not be read.',true);fr.readAsDataURL(f)}
 file.addEventListener('change',()=>load(file.files[0]));
@@ -165,33 +219,45 @@ drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDe
 drop.addEventListener('drop',e=>{e.stopPropagation();load(e.dataTransfer.files[0])});
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files[0])load(e.dataTransfer.files[0])});
-function setImg(c){img=c;W=c.width;H=c.height;cv.width=W;cv.height=H;rim=[];ln=[];R=null}
 function doCrop(r){const x=Math.max(0,Math.min(r.x0,r.x1)),y=Math.max(0,Math.min(r.y0,r.y1)),w=Math.min(W,Math.max(r.x0,r.x1))-x,h=Math.min(H,Math.max(r.y0,r.y1))-y;
   if(w<20||h<20){say('Drag a larger box around the glenoid.',true);return}
   const k=1800/Math.max(w,h),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(img,x,y,w,h,0,0,c.width,c.height);
-  setImg(c);$('cropL').textContent='Undo crop';setMode(1);fit()}
-$('s0').addEventListener('click',()=>{if(img!==base){setImg(base);$('cropL').textContent='Crop to the glenoid';setMode(1);fit()}else setMode(mode===0?1:0)});
-function setMode(m){mode=m;$('s0').setAttribute('aria-pressed',m===0);$('s1').setAttribute('aria-pressed',m===1);$('s2').setAttribute('aria-pressed',m===2);update()}
-$('s1').addEventListener('click',()=>setMode(1));$('s2').addEventListener('click',()=>setMode(2));
+  setImg(c);$('cropL').textContent='Undo crop';setMode(1);fit();runAuto()}
+$('s0').addEventListener('click',()=>{if(img!==base){setImg(base);$('cropL').textContent='Crop to the glenoid';setMode(1);fit();runAuto()}else setMode(mode===0?1:0)});
+[1,2,3].forEach(i=>steps[i].addEventListener('click',()=>setMode(i)));
+function setMode(m){mode=m;steps.forEach((b,i)=>b.setAttribute('aria-pressed',i===m));update()}
 cv.addEventListener('dragstart',e=>e.preventDefault());cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('pointerdown',e=>{if(!img)return;e.preventDefault();cv.setPointerCapture(e.pointerId);const p=pos(e);if(mode===0){crop={x0:p.x,y0:p.y,x1:p.x,y1:p.y};update();return}const h=hit(p);
-  if(h){drag={...h,p}}else{const arr=mode===1?rim:ln;if(mode===2&&ln.length>=2)return;arr.push({x:p.x,y:p.y});drag={arr,i:arr.length-1,kind:mode,p}}
-  update()});
-cv.addEventListener('pointermove',e=>{if(!img)return;const p=pos(e);if(mode===0){if(crop){crop.x1=p.x;crop.y1=p.y;update()}return}if(drag){drag.arr[drag.i].x=Math.max(0,Math.min(W,p.x));drag.arr[drag.i].y=Math.max(0,Math.min(H,p.y));drag.p=p;update()}
-  else{const h=hit(p);cv.style.cursor=h?'grab':'crosshair'}});
-const end=()=>{if(mode===0&&crop){const c=crop;crop=null;doCrop(c);update();return}if(drag){drag=null;if(mode===1&&rim.length>=3&&ln.length===0&&!$('s2').dataset.seen)$('s2').dataset.seen='1';update()}};
+cv.addEventListener('pointerdown',e=>{if(!img)return;e.preventDefault();cv.setPointerCapture(e.pointerId);const p=pos(e);
+  if(mode===0){crop={x0:p.x,y0:p.y,x1:p.x,y1:p.y};update();return}
+  const h=hit(p);
+  if(h&&h.centre){ctr={x:R.C.x,y:R.C.y};drag={centre:true,p};update();return}
+  if(h){drag={...h,p};update();return}
+  if(mode===1&&ax.length===2&&infC){if(setTop(p)){auto='top';drag={arr:ax,i:0,kind:1,p,top:true}}update();return}
+  const arr=mode===1?ax:mode===2?rim:ln;if(arr.length>=2)return;arr.push({x:p.x,y:p.y});drag={arr,i:arr.length-1,kind:mode,p};update()});
+cv.addEventListener('pointermove',e=>{if(!img)return;const p=pos(e);
+  if(mode===0){if(crop){crop.x1=p.x;crop.y1=p.y;update()}return}
+  if(drag){const x=Math.max(0,Math.min(W,p.x)),y=Math.max(0,Math.min(H,p.y));if(drag.centre){ctr={x,y}}else if(drag.kind===1&&infC&&ax[0]===drag.arr[drag.i]&&(drag.top||auto)){setTop({x,y});drag.i=0;drag.arr=ax}else{drag.arr[drag.i].x=x;drag.arr[drag.i].y=y;if(drag.kind===2)ctr=null}drag.p=p;update()}
+  else cv.style.cursor=hit(p)?'grab':'crosshair'});
+const end=()=>{if(drag&&drag.kind===1&&!(infC&&drag.i===0))auto=false;if(mode===0&&crop){const c=crop;crop=null;doCrop(c);update();return}if(drag){const k=drag.kind,wasTop=!!drag.top;drag=null;if(k===1&&ax.length===2&&mode===1&&!infC&&!wasTop){setMode(ln.length?1:3)}else if(k===3&&ln.length===2){update()}else update()}};
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
-$('undo').addEventListener('click',()=>{const arr=mode===2&&ln.length?ln:(mode===1&&rim.length?rim:(ln.length?ln:rim));arr.pop();update()});
-$('clear').addEventListener('click',()=>{if(mode===2)ln=[];else{rim=[];ln=[]}update()});
-function update(){compute();$('s2').disabled=rim.length<3;if(mode===2&&rim.length<3)mode=1,$('s0').setAttribute('aria-pressed',false),$('s1').setAttribute('aria-pressed',true),$('s2').setAttribute('aria-pressed',false);
+$('undo').addEventListener('click',()=>{if(mode===2){rim.pop()}else if(mode===3){ln.length?ln.pop():(rim.length?rim.pop():ax.pop())}else ax.pop();update()});
+$('clear').addEventListener('click',()=>{if(mode===1){auto=false;infC=null;ax=[];rim=[];ln=[];ctr=null}else if(mode===2){rim=[]}else if(mode===3)ln=[];update()});
+function update(){compute();const ok=ax.length===2&&R;steps[2].disabled=steps[3].disabled=!ok;if(!ok&&(mode===2||mode===3)){mode=1;steps.forEach((b,i)=>b.setAttribute('aria-pressed',i===1))}
   if(!img)say('');
   else if(mode===0)say('Drag a box around the glenoid. It will be enlarged to fill the screen.');
-  else if(mode===1)say(rim.length<3?`Tap points on the intact inferior glenoid rim (${rim.length} of at least 3).`:R&&R.C?`${rim.length} rim points. Add more around the inferior rim, or press “Mark the defect line”.`:'These points do not make a circle. Spread them around the rim.',!R&&rim.length>=3);
-  else say(ln.length<2?`Place 2 points along the edge of the bone loss (${ln.length} of 2).`:R&&R.outside?'The defect line is outside the circle, so no bone loss is measured. Check the points.':'Measured. Drag any point to fine-tune.',false);
+  else if(mode===1)say(ax.length===0?'Tap the most superior point of the glenoid, then the most inferior point.':ax.length===1?'Now tap the opposite end of the long axis.':(infC?'Long axis found. Check the top point is at the top of the glenoid, not the coracoid: if not, tap the top of the glenoid and the axis is redrawn through the inferior circle. Then press Defect line.':'Long axis marked. Drag either end to adjust, then press Defect line.'));
+  else if(mode===2)say(rim.length===0?'Optional: place 2 points along the line of the long axis. The length is then measured along this line.':rim.length===1?'Place the second point on the long axis line.':'Axis line set. The long axis is measured along it. Go on to step 3, Defect line.');
+  else say(ln.length<2?`Place 2 points along the edge of the bone loss (${ln.length} of 2).`:R&&R.outside?'The defect line is outside the circle, so no bone loss is measured. Check the points.':'Measured. Drag any point to fine-tune.');
   show();if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw(true)})}
 function draw(live){
-  if(!img)return;ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(img,0,0);
-  const u=Math.max(1.5,W/700);
+  if(!img)return;ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(img,0,0);const u=Math.max(1.5,W/700);
+  if(mode===0){ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(0,0,W,H);if(crop){const x=Math.min(crop.x0,crop.x1),y=Math.min(crop.y0,crop.y1),w=Math.abs(crop.x1-crop.x0),h=Math.abs(crop.y1-crop.y0);ctx.drawImage(img,x,y,w||1,h||1,x,y,w||1,h||1);ctx.setLineDash([u*5,u*3]);ctx.strokeStyle='#ffd400';ctx.lineWidth=u*1.5;ctx.strokeRect(x,y,w,h);ctx.setLineDash([])}return}
+  if(R&&R.fi){ctx.strokeStyle='rgba(120,255,120,.95)';ctx.lineWidth=u*1.4;ctx.setLineDash([u*6,u*3]);
+    if(R.useLine){const e=Math.max(W,H);ctx.beginPath();ctx.moveTo(R.fi.x-R.u.x*e,R.fi.y-R.u.y*e);ctx.lineTo(R.fi.x+R.u.x*e,R.fi.y+R.u.y*e);ctx.stroke();ctx.setLineDash([u*2,u*3]);
+      for(const[a,b]of[[R.inf,R.fi],[R.sup,R.fs]]){ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}}
+    else{ctx.beginPath();ctx.moveTo(R.fi.x,R.fi.y);ctx.lineTo(R.fs.x,R.fs.y);ctx.stroke()}ctx.setLineDash([]);
+    if(R.useLine){ctx.strokeStyle='#78ff78';ctx.lineWidth=u*2.2;ctx.beginPath();ctx.moveTo(R.fi.x,R.fi.y);ctx.lineTo(R.fs.x,R.fs.y);ctx.stroke()}}
+  else if(ax.length===2){const[p,q]=ax;ctx.strokeStyle='rgba(120,255,120,.95)';ctx.lineWidth=u*1.4;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke()}
   if(R&&R.C){const{C}=R;
     if(R.n&&R.width>0){ctx.save();ctx.beginPath();ctx.arc(C.x,C.y,C.r,0,2*Math.PI);ctx.clip();const{n,dist}=R,qx=C.x+dist*n.x,qy=C.y+dist*n.y,big=C.r*3;
       ctx.beginPath();ctx.moveTo(qx-n.y*big,qy+n.x*big);ctx.lineTo(qx+n.y*big,qy-n.x*big);ctx.lineTo(qx+n.y*big+n.x*big,qy-n.x*big+n.y*big);ctx.lineTo(qx-n.y*big+n.x*big,qy+n.x*big+n.y*big);ctx.closePath();
@@ -203,12 +269,10 @@ function draw(live){
       ctx.strokeStyle='#ff4646';ctx.lineWidth=u*2.4;ctx.beginPath();ctx.moveTo(qx,qy);ctx.lineTo(C.x+C.r*n.x,C.y+C.r*n.y);ctx.stroke()}}
   if(ln.length===2){const[a,b]=ln,L=Math.hypot(b.x-a.x,b.y-a.y)||1,ux=(b.x-a.x)/L,uy=(b.y-a.y)/L,ext=Math.max(W,H);
     ctx.strokeStyle='rgba(255,212,0,.9)';ctx.lineWidth=u*1.4;ctx.beginPath();ctx.moveTo(a.x-ux*ext,a.y-uy*ext);ctx.lineTo(b.x+ux*ext,b.y+uy*ext);ctx.stroke()}
-  if(mode===0){ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(0,0,W,H);if(crop){const x=Math.min(crop.x0,crop.x1),y=Math.min(crop.y0,crop.y1),w=Math.abs(crop.x1-crop.x0),h=Math.abs(crop.y1-crop.y0);ctx.drawImage(img,x,y,w||1,h||1,x,y,w||1,h||1);ctx.setLineDash([u*5,u*3]);ctx.strokeStyle='#ffd400';ctx.lineWidth=u*1.5;ctx.strokeRect(x,y,w,h);ctx.setLineDash([])}return}
-  if(live){const pr=u*5;
-    rim.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,pr,0,7);ctx.fillStyle='rgba(255,255,255,.95)';ctx.fill();ctx.lineWidth=u*1.4;ctx.strokeStyle='#0a5fb4';ctx.stroke()});
-    ln.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,pr,0,7);ctx.fillStyle='#ffd400';ctx.fill();ctx.lineWidth=u*1.4;ctx.strokeStyle='#000';ctx.stroke()});
+  if(live){const pr=u*5,dot=(p,fill,ring)=>{ctx.beginPath();ctx.arc(p.x,p.y,pr,0,7);ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=u*1.4;ctx.strokeStyle=ring;ctx.stroke()};
+    ax.forEach(p=>dot(p,'#78ff78','#063'));rim.forEach(p=>dot(p,'#ffffff','#063'));ln.forEach(p=>dot(p,'#ffd400','#000'));
     if(drag&&drag.p)loupe(drag.arr[drag.i])}
-  if(R&&R.n&&!live||R&&R.n&&!drag)label(u)}
+  if(R&&R.n&&(!live||!drag))label(u)}
 function loupe(p){const s=scale(),S=170*s,M=3,src=S/M,left=p.x<W/2&&p.y<H/2,ox=left?W-S-12*s:12*s,oy=12*s;
   ctx.save();ctx.beginPath();ctx.arc(ox+S/2,oy+S/2,S/2,0,7);ctx.clip();ctx.fillStyle='#000';ctx.fillRect(ox,oy,S,S);
   ctx.imageSmoothingEnabled=false;ctx.drawImage(img,p.x-src/2,p.y-src/2,src,src,ox,oy,S,S);
@@ -221,16 +285,18 @@ function label(u){const fs=Math.max(14,Math.round(W/55)),pad=fs*0.6,L=['Percenta
 function show(){
   const on=!!(R&&R.n);['copyTxt','copyImg','dl'].forEach(i=>$(i).disabled=!on);
   $('rDia').textContent=on?pct(R.dia):'–';$('rPico').textContent=on?pct(R.pico):'–';
-  const rows=on?[['Rim points used',`${rim.length} (fit error ${(R.C.rms/R.C.r*100).toFixed(1)}% of radius)`],['Circle of best fit diameter','100 units'],['Defect width',(R.dia*100).toFixed(1)+' units'],['Diameter bone loss',`${(R.dia*100).toFixed(1)} ÷ 100 = ${pct(R.dia)}`],['Missing segment ÷ circle area',pct(R.pico)]]
-    :[[!img?'Waiting for an image':rim.length<3?'Mark at least 3 points on the inferior rim':'Now mark the defect line','']];
+  const f=x=>(x/R.L*100).toFixed(1);
+  const pos=R?(auto?'detected automatically':'marked by hand'):'';
+  const rows=R?[['Long axis','100 units ('+pos+')'],['Circle diameter (0.76 × long axis)','76.0 units'],['Circle position','touching the inferior end, centred on the long axis']].concat(on?[['Defect width',f(R.width)+' units'],['Diameter bone loss',`${f(R.width)} ÷ 76.0 = ${pct(R.dia)}`],['Missing segment ÷ circle area',pct(R.pico)]]:[['Next','Mark the defect line']])
+    :[[!img?'Waiting for an image':'Mark the long axis (2 points)','']];
   $('calc').innerHTML=rows.map(r=>`<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
-  $('out').textContent=on?['Glenoid bone loss (3D CT, en face, circle of best fit to the inferior glenoid)','Percentage bone loss:',`  Circle of Best Fit Diameter: ${pct(R.dia)} (defect width ÷ circle diameter)`,`  Pico: ${pct(R.pico)} (missing area ÷ total circle area)`].join('\n'):'No measurement yet.'}
+  $('out').textContent=on?['Glenoid bone loss (3D CT, en face)','Circle of best fit: diameter 0.76 × glenoid long axis ('+(auto?'detected automatically and checked':'marked by hand')+'), tangent to the inferior glenoid on the long axis','Percentage bone loss:',`  Circle of Best Fit Diameter: ${pct(R.dia)} (defect width ÷ circle diameter)`,`  Pico: ${pct(R.pico)} (missing area ÷ total circle area)`].join('\n'):'No measurement yet.'}
 function blob(){draw(false);return new Promise(r=>cv.toBlob(b=>{draw(true);r(b)},'image/png'))}
 function selectOut(){const r=document.createRange();r.selectNodeContents($('out'));const s=getSelection();s.removeAllRanges();s.addRange(r)}
 $('copyTxt').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('out').textContent);status2.textContent='Result copied.'}catch(e){selectOut();status2.textContent='Copy was blocked here. The result is selected, so copy it by hand.'}});
 $('copyImg').addEventListener('click',async()=>{try{if(!window.ClipboardItem)throw 0;await navigator.clipboard.write([new ClipboardItem({'image/png':blob()})]);status2.textContent='Image copied. Paste it into your notes or report.'}catch(e){status2.textContent='This browser blocked copying the image. Use Download image instead.'}});
 $('dl').addEventListener('click',async()=>{try{const b=await blob(),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name+'-bone-loss.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);status2.textContent='Download started.'}catch(e){status2.textContent='Download was blocked here.'}});
-$('reset').addEventListener('click',()=>{base=null;$('cropL').textContent='Crop to the glenoid';if(fsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document);img=null;rim=[];ln=[];R=null;file.value='';$('work').style.display='none';drop.style.display='';status2.textContent='';update()});
+$('reset').addEventListener('click',()=>{if(fsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document);base=null;img=null;ax=[];rim=[];ln=[];ctr=null;R=null;file.value='';work.style.display='none';drop.style.display='';status2.textContent='';update()});
 show();$('nojs').remove();
 }
 </script>
