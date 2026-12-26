@@ -66,6 +66,11 @@
 #gbl #gbl-work:fullscreen{background:var(--bg);padding:12px 16px;overflow:auto;margin:0}
 #gbl #gbl-work:-webkit-full-screen{background:var(--bg);padding:12px 16px;margin:0;width:100%;height:100%}
 #gbl #gbl-work:fullscreen .gbl-stage{margin-top:8px}
+#gbl .gbl-exbtn{margin-top:12px}
+#gbl .gbl-ex{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:14px}
+#gbl .gbl-ex img{display:block;width:100%;height:auto;border-radius:8px}
+#gbl .gbl-ex p{margin:10px 0 0;font-size:14px;color:var(--mute)}
+#gbl .gbl-ex .gbl-exhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-weight:600}
 </style>
 <div id="gbl">
 <main class="gbl-wrap">
@@ -81,6 +86,12 @@
       <li>Drag any point to adjust it. A magnifier appears while you drag.</li>
     </ol>
   </details>
+  <button class="gbl-btn gbl-exbtn" id="gbl-exbtn" type="button" aria-expanded="false" aria-controls="gbl-ex">Show an example</button>
+  <div class="gbl-ex" id="gbl-ex" hidden>
+    <div class="gbl-exhead"><span>Example: a marked-up 3D CT</span><button class="gbl-btn" id="gbl-exclose" type="button">Close</button></div>
+    <img src="example.jpg" alt="Example 3D CT of a glenoid with the top and bottom of the long axis, the circle of best fit and the defect line marked" loading="lazy" width="1830" height="1718">
+    <p>Green: top and bottom of the glenoid, the ends of the long axis. Blue: the circle of best fit, diameter 0.76 × long axis, touching the inferior end. Yellow: the defect line, with the missing segment shaded red.</p>
+  </div>
   <label class="gbl-drop" id="gbl-drop" for="gbl-file" tabindex="0">
     <b>Drop the CT image here</b>
     <span>or click to choose a file (JPEG or PNG)</span>
@@ -297,6 +308,8 @@ $('copyTxt').addEventListener('click',async()=>{try{await navigator.clipboard.wr
 $('copyImg').addEventListener('click',async()=>{try{if(!window.ClipboardItem)throw 0;await navigator.clipboard.write([new ClipboardItem({'image/png':blob()})]);status2.textContent='Image copied. Paste it into your notes or report.'}catch(e){status2.textContent='This browser blocked copying the image. Use Download image instead.'}});
 $('dl').addEventListener('click',async()=>{try{const b=await blob(),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name+'-bone-loss.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);status2.textContent='Download started.'}catch(e){status2.textContent='Download was blocked here.'}});
 $('reset').addEventListener('click',()=>{if(fsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document);base=null;img=null;ax=[];rim=[];ln=[];ctr=null;R=null;file.value='';work.style.display='none';drop.style.display='';status2.textContent='';update()});
+const exT=open=>{$('ex').hidden=!open;$('exbtn').setAttribute('aria-expanded',open);$('exbtn').textContent=open?'Hide the example':'Show an example'};
+$('exbtn').addEventListener('click',()=>exT($('ex').hidden));$('exclose').addEventListener('click',()=>{exT(false);$('exbtn').focus()});
 show();$('nojs').remove();
 }
 </script>
